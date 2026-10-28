@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --primary: #059669;
+    --primary-hover: #047857;
+    --primary-dark: #064E3B;
+    --primary-light: #ECFDF5;
+    --primary-soft: #D1FAE5;
+    --primary-border: #A7F3D0;
+    --accent-mint: #10B981;
+    --mint-glow: rgba(16, 185, 129, 0.2);
+    --forest: #064E3B;
+    --forest-light: #065F46;
+    --earth-warm: #F8FAFC;
+    --earth-surface: #F0FDF4;
+    --border-warm: #E2E8F0;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #FAFCFA;
+    color: #0F172A;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+/* Custom organic glow and aesthetics */
+.bg-mesh-pattern {
+  background-image:
+    radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.15) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(6, 78, 59, 0.08) 0px, transparent 50%),
+    radial-gradient(at 50% 100%, rgba(5, 150, 105, 0.12) 0px, transparent 50%);
+}
+
+.text-brand-green {
+  color: #059669;
+}
+
+.bg-brand-green {
+  background-color: #059669;
+}
+
+.border-brand-green {
+  border-color: #059669;
+}
+
+.hover-bg-brand-dark:hover {
+  background-color: #047857;
+}
+
+.glass-nav {
+  background: rgba(255, 255, 255, 0.90);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(167, 243, 208, 0.6);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(167, 243, 208, 0.8);
+}
+
+.organic-badge {
+  background-color: #ECFDF5;
+  color: #065F46;
+  border: 1px solid #A7F3D0;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F0FDF4;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #A7F3D0;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #10B981;
+}
