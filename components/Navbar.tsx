@@ -2,7 +2,19 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { SproutIcon, MenuIcon, CloseIcon, HeartHandIcon } from "./Icons";
+import { usePathname } from "next/navigation";
+import {
+  Sprout,
+  Menu,
+  X,
+  Home,
+  ShoppingBag,
+  UtensilsCrossed,
+  Building2,
+  Database,
+  PlusCircle,
+  Sparkles,
+} from "lucide-react";
 
 interface NavbarProps {
   onOpenDonateModal?: () => void;
@@ -11,117 +23,181 @@ interface NavbarProps {
 
 export function Navbar({ onOpenDonateModal, onOpenLoginModal }: NavbarProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const pathname = usePathname();
 
-  const navLinks = [
-    { name: "Home", href: "/#hero" },
-    { name: "About Us", href: "/#about" },
-    { name: "How It Works", href: "/#how-it-works" },
-    { name: "Impact", href: "/#impact" },
-    { name: "Contact", href: "/#contact" },
+  // Clear, direct navigation links across all pages
+  const navItems = [
+    {
+      name: "Home",
+      href: "/",
+      icon: Home,
+      exact: true,
+    },
+    {
+      name: "Food Catalog",
+      href: "/donations",
+      icon: ShoppingBag,
+      badge: "Live",
+    },
+    {
+      name: "Donor Portal",
+      href: "/dashboard/donor",
+      icon: UtensilsCrossed,
+    },
+    {
+      name: "Shelter Claims",
+      href: "/dashboard/ngo",
+      icon: Building2,
+    },
+    {
+      name: "Admin & SQL",
+      href: "/dashboard/admin",
+      icon: Database,
+    },
   ];
 
+  const isLinkActive = (item: (typeof navItems)[0]) => {
+    if (item.exact) {
+      return pathname === item.href;
+    }
+    return pathname === item.href || pathname.startsWith(item.href + "/");
+  };
+
   return (
-    <header className="sticky top-0 z-50 w-full glass-nav transition-all duration-200">
+    <header className="sticky top-0 z-50 w-full bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs transition-all duration-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
-          {/* Logo */}
-          <Link href="/#hero" className="flex items-center gap-3 group">
-            <div className="w-11 h-11 rounded-2xl bg-[#059669] flex items-center justify-center text-white shadow-md shadow-[#059669]/25 group-hover:scale-105 transition-transform">
-              <SproutIcon className="w-6 h-6" />
+          {/* Logo & Brand Identity */}
+          <Link href="/" className="flex items-center gap-3 group shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 flex items-center justify-center text-white shadow-md shadow-emerald-600/25 group-hover:scale-105 transition-transform">
+              <Sprout className="w-6 h-6 text-emerald-100" />
             </div>
             <div className="flex flex-col">
-              <span className="font-extrabold text-xl tracking-tight text-zinc-900 group-hover:text-[#059669] transition-colors flex items-center gap-1.5">
-                Nourish<span className="text-[#059669]">Bridge</span>
+              <span className="font-extrabold text-xl tracking-tight text-slate-900 group-hover:text-emerald-600 transition-colors flex items-center gap-1">
+                Nourish<span className="text-emerald-600">Bridge</span>
               </span>
-              <span className="text-[11px] font-semibold text-zinc-600 tracking-wider uppercase">
-                Food Redistribution Network
+              <span className="text-[10px] font-bold text-slate-500 tracking-wider uppercase">
+                DBMS Food Redistribution
               </span>
             </div>
           </Link>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-8">
-            {navLinks.map((link) => (
-              <Link
-                key={link.name}
-                href={link.href}
-                className="text-sm font-medium text-zinc-800 hover:text-[#059669] transition-colors relative py-1 after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-0.5 after:bg-[#10B981] hover:after:w-full after:transition-all"
-              >
-                {link.name}
-              </Link>
-            ))}
+          {/* Desktop Navigation Links */}
+          <nav className="hidden lg:flex items-center gap-1.5 xl:gap-2">
+            {navItems.map((item) => {
+              const active = isLinkActive(item);
+              const Icon = item.icon;
+
+              return (
+                <Link
+                  key={item.name}
+                  href={item.href}
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+                    active
+                      ? "bg-emerald-50 text-emerald-800 border border-emerald-200/80 shadow-xs"
+                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
+                  }`}
+                >
+                  <Icon
+                    className={`w-4 h-4 shrink-0 ${
+                      active ? "text-emerald-600" : "text-slate-400 group-hover:text-slate-600"
+                    }`}
+                  />
+                  <span>{item.name}</span>
+                  {item.badge && (
+                    <span className="text-[9px] uppercase font-extrabold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
+                      {item.badge}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
           </nav>
 
-          {/* CTA Buttons */}
-          <div className="hidden sm:flex items-center gap-3">
-            <button
-              onClick={onOpenLoginModal}
-              className="px-4 py-2 text-sm font-semibold text-zinc-800 hover:text-zinc-950 transition-colors rounded-xl hover:bg-zinc-100"
-            >
-              Sign In
-            </button>
-            <button
-              onClick={onOpenDonateModal}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#059669] text-white text-sm font-semibold shadow-md shadow-[#059669]/30 hover:bg-[#047857] hover:shadow-lg hover:shadow-[#059669]/40 active:scale-95 transition-all"
-            >
-              <HeartHandIcon className="w-4 h-4" />
-              <span>Donate Food</span>
-            </button>
+          {/* Right Action CTA */}
+          <div className="hidden sm:flex items-center gap-3 shrink-0">
+            {onOpenDonateModal ? (
+              <button
+                onClick={onOpenDonateModal}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-md shadow-emerald-600/25 hover:bg-emerald-700 hover:shadow-lg active:scale-95 transition-all cursor-pointer"
+              >
+                <PlusCircle className="w-4 h-4" />
+                <span>Post Surplus Food</span>
+              </button>
+            ) : (
+              <Link
+                href="/dashboard/donor"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-md shadow-emerald-600/25 hover:bg-emerald-700 hover:shadow-lg active:scale-95 transition-all"
+              >
+                <PlusCircle className="w-4 h-4" />
+                <span>Post Surplus Food</span>
+              </Link>
+            )}
           </div>
 
           {/* Mobile menu trigger */}
-          <div className="flex items-center gap-2 sm:hidden">
-            <button
-              onClick={onOpenDonateModal}
-              className="inline-flex items-center px-3 py-1.5 rounded-full bg-[#059669] text-white text-xs font-semibold shadow-sm"
+          <div className="flex items-center gap-2 lg:hidden">
+            <Link
+              href="/dashboard/donor"
+              className="inline-flex items-center px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-xs"
             >
-              Donate
-            </button>
+              Post Food
+            </Link>
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="p-2 rounded-xl text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 focus:outline-none"
+              className="p-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100 focus:outline-hidden"
               aria-label="Toggle menu"
             >
-              {isMobileMenuOpen ? <CloseIcon className="w-6 h-6" /> : <MenuIcon className="w-6 h-6" />}
+              {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Mobile Drawer */}
+      {/* Mobile Drawer Navigation */}
       {isMobileMenuOpen && (
-        <div className="md:hidden border-t border-zinc-200/80 bg-white/95 backdrop-blur-md px-4 pt-3 pb-6 shadow-xl animate-in slide-in-from-top duration-200">
-          <div className="flex flex-col space-y-3">
-            {navLinks.map((link) => (
+        <div className="lg:hidden border-t border-slate-200/90 bg-white/98 backdrop-blur-md px-4 pt-3 pb-6 shadow-xl animate-in slide-in-from-top duration-200">
+          <div className="flex flex-col space-y-1.5">
+            <p className="px-3 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+              Navigation Menu
+            </p>
+            {navItems.map((item) => {
+              const active = isLinkActive(item);
+              const Icon = item.icon;
+
+              return (
+                <Link
+                  key={item.name}
+                  href={item.href}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors ${
+                    active
+                      ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                      : "text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <Icon className={`w-5 h-5 ${active ? "text-emerald-600" : "text-slate-400"}`} />
+                    <span>{item.name}</span>
+                  </div>
+                  {item.badge && (
+                    <span className="text-[10px] uppercase font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                      {item.badge}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+
+            <div className="pt-3 border-t border-slate-100 mt-2">
               <Link
-                key={link.name}
-                href={link.href}
+                href="/dashboard/donor"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-lg text-base font-medium text-zinc-800 hover:bg-[#ECFDF5] hover:text-[#047857] transition-colors"
+                className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-600 text-white font-bold text-xs shadow-md"
               >
-                {link.name}
+                <PlusCircle className="w-4 h-4" />
+                <span>Post Surplus Food Listing</span>
               </Link>
-            ))}
-            <div className="pt-3 border-t border-zinc-100 flex flex-col gap-2.5">
-              <button
-                onClick={() => {
-                  setIsMobileMenuOpen(false);
-                  onOpenDonateModal?.();
-                }}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#059669] text-white font-semibold shadow-md"
-              >
-                <HeartHandIcon className="w-5 h-5" />
-                Donate Food Now
-              </button>
-              <button
-                onClick={() => {
-                  setIsMobileMenuOpen(false);
-                  onOpenLoginModal?.();
-                }}
-                className="w-full text-center px-4 py-2.5 rounded-xl border border-zinc-200 text-sm font-semibold text-zinc-800 hover:bg-zinc-50"
-              >
-                Sign In / Get Started
-              </button>
             </div>
           </div>
         </div>

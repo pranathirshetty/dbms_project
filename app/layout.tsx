@@ -23,6 +23,8 @@ export const metadata: Metadata = {
   ],
 };
 
+import { DatabaseProvider } from "@/context/DatabaseContext";
+
 export default function RootLayout({
   children,
 }: {
@@ -31,8 +33,11 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${jakarta.variable} scroll-smooth antialiased`}>
       <body className="min-h-screen flex flex-col font-sans bg-[#FAFCFA] text-slate-900 selection:bg-[#10B981]/30 selection:text-[#064E3B]">
-        {children}
+        <DatabaseProvider>
+          {children}
+        </DatabaseProvider>
       </body>
     </html>
   );
 }
+
