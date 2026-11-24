@@ -37,17 +37,19 @@ export default function DonorDashboardPage() {
   const [searchTable, setSearchTable] = useState("");
 
   // Form state with validation
-  const [formData, setFormData] = useState({
+  const emptyDonorForm = {
     title: "",
-    category: "Cooked Meals" as FoodCategory,
-    quantity: "15 kg",
-    servings: 45,
-    expiryTime: "Today by 8:00 PM (Within 4 hours)",
-    address: donors.find((d) => d.id === activeDonorId)?.address || "Plot 42, Outer Ring Road, Mahadevapura",
+    category: "" as unknown as FoodCategory,
+    quantity: "",
+    servings: "" as unknown as number,
+    expiryTime: "",
+    address: "",
     city: "Bengaluru",
-    contactPhone: donors.find((d) => d.id === activeDonorId)?.phone || "+91 98765 43210",
-    specialInstructions: "Kept warm in insulated thermal containers. Ready for pickup.",
-  });
+    contactPhone: "",
+    specialInstructions: "",
+  };
+
+  const [formData, setFormData] = useState(emptyDonorForm);
 
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
@@ -68,6 +70,15 @@ export default function DonorDashboardPage() {
     if (filterTab === "claimed") return l.status === "claimed" || l.status === "in_transit";
     if (filterTab === "delivered") return l.status === "completed";
     return true;
+  }).sort((a, b) => {
+    const getPriority = (status: string) => {
+      if (status === "available") return 0;
+      if (status === "claimed" || status === "in_transit") return 1;
+      return 2;
+    };
+    const priorityDiff = getPriority(a.status) - getPriority(b.status);
+    if (priorityDiff !== 0) return priorityDiff;
+    return (b.createdAt || "").localeCompare(a.createdAt || "");
   });
 
   // KPI Calculations
@@ -120,12 +131,7 @@ export default function DonorDashboardPage() {
     setTimeout(() => setSuccessToast(null), 5000);
 
     // Reset form
-    setFormData((prev) => ({
-      ...prev,
-      title: "",
-      servings: 40,
-      quantity: "15 kg",
-    }));
+    setFormData(emptyDonorForm);
   };
 
   return (
@@ -436,6 +442,36 @@ export default function DonorDashboardPage() {
               </div>
 
               <form onSubmit={handleCreateDonation} className="p-6 overflow-y-auto space-y-4 text-xs">
+                {/* Donating As Profile */}
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Donating As (Donor Account / Kitchen Profile) *
+                  </label>
+                  <select
+                    value={activeDonorId}
+                    onChange={(e) => {
+                      const newId = e.target.value;
+                      setActiveDonorId(newId);
+                      const chosen = donors.find((d) => d.id === newId);
+                      if (chosen) {
+                        setFormData((prev) => ({
+                          ...prev,
+                          address: chosen.address,
+                          city: chosen.city,
+                          contactPhone: chosen.phone,
+                        }));
+                      }
+                    }}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-white"
+                  >
+                    {donors.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.organization} ({d.type} — {d.address}, {d.city})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
                 {/* Item Title */}
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
@@ -464,15 +500,24 @@ export default function DonorDashboardPage() {
                     <label className="block font-bold text-slate-700 mb-1">Category *</label>
                     <select
                       value={formData.category}
-                      onChange={(e) => setFormData({ ...formData, category: e.target.value as FoodCategory })}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold bg-white"
+                      onChange={(e) => {
+                        setFormData({ ...formData, category: e.target.value as FoodCategory });
+                        if (formErrors.category) setFormErrors({ ...formErrors, category: "" });
+                      }}
+                      className={`w-full px-3.5 py-2.5 rounded-xl border ${
+                        formErrors.category ? "border-red-500 bg-red-50/50" : "border-slate-200"
+                      } text-xs font-semibold bg-white`}
                     >
+                      <option value="" disabled>-- Select a food category --</option>
                       <option value="Cooked Meals">Cooked Meals (Buffet / Catered)</option>
                       <option value="Bakery & Pastries">Bakery & Breads</option>
                       <option value="Fresh Produce">Produce (Fresh Fruits & Vegetables)</option>
                       <option value="Packaged Groceries">Packaged Groceries</option>
                       <option value="Dairy & Eggs">Dairy & Eggs</option>
                     </select>
+                    {formErrors.category && (
+                      <p className="text-red-600 text-[11px] font-bold mt-1">{formErrors.category}</p>
+                    )}
                   </div>
 
                   <div>
@@ -502,6 +547,7 @@ export default function DonorDashboardPage() {
                     <input
                       type="number"
                       min={1}
+                      placeholder="e.g. 50"
                       value={formData.servings}
                       onChange={(e) => {
                         setFormData({ ...formData, servings: Number(e.target.value) });
@@ -541,6 +587,7 @@ export default function DonorDashboardPage() {
                   <label className="block font-bold text-slate-700 mb-1">Pickup Handover Address *</label>
                   <input
                     type="text"
+                    placeholder="e.g. Banquet Loading Bay 2, Outer Ring Road, Bengaluru"
                     value={formData.address}
                     onChange={(e) => {
                       setFormData({ ...formData, address: e.target.value });

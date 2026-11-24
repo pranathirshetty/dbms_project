@@ -130,7 +130,7 @@ CREATE TABLE claims (
     pickup_address TEXT NOT NULL,
     ngo_id VARCHAR(50) NOT NULL,
     ngo_name VARCHAR(200) NOT NULL,
-    ngo_contact VARCHAR(30) NOT NULL,
+    ngo_contact VARCHAR(150) NOT NULL,
     driver_id VARCHAR(50) NULL,
     driver_name VARCHAR(150) NULL,
     driver_phone VARCHAR(30) NULL,

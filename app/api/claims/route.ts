@@ -130,9 +130,9 @@ export async function PATCH(req: Request) {
     // 1. Update Claim
     await connection.query(
       `UPDATE claims 
-       SET status = ?, eta = ?, driver_name = COALESCE(?, driver_name), driver_phone = COALESCE(?, driver_phone)
+       SET status = ?, eta = ?, driver_name = COALESCE(?, driver_name), driver_phone = COALESCE(?, driver_phone), driver_id = COALESCE(?, driver_id)
        WHERE id = ?`,
-      [status, etaText, driverInfo?.name || null, driverInfo?.phone || null, claimId]
+      [status, etaText, driverInfo?.name || null, driverInfo?.phone || null, driverInfo?.driverId || null, claimId]
     );
 
     // 2. Update Food Listing

@@ -41,12 +41,22 @@ interface DatabaseContextType {
     ngoContact: string,
     eta?: string,
     driverId?: string
-  ) => boolean;
+  ) => Promise<{ success: boolean; error?: string; verificationCode?: string }>;
   updateClaimStatus: (
     claimId: string,
     status: "claimed" | "in_transit" | "completed",
     driverInfo?: { name: string; phone: string; driverId?: string }
   ) => void;
+  addReview: (review: {
+    claimId: string;
+    donorId?: string;
+    ngoId: string;
+    foodQualityRating: number;
+    packagingRating: number;
+    hygieneRating: number;
+    reviewComments: string;
+    isSafeForConsumption: boolean;
+  }) => Promise<{ success: boolean; error?: string }>;
   updateNgoVerification: (ngoId: string, status: "verified" | "rejected") => void;
   deleteListing: (id: string) => void;
   executeSql: (query: string) => Promise<{
@@ -139,43 +149,42 @@ export function DatabaseProvider({ children }: { children: React.ReactNode }) {
     return optimisticListing;
   };
 
-  const claimListing = (
+  const claimListing = async (
     listingId: string,
     ngoId: string,
     ngoName: string,
     ngoContact: string,
     eta: string = "Within 45 mins",
     driverId?: string
-  ): boolean => {
+  ): Promise<{ success: boolean; error?: string; verificationCode?: string }> => {
     const targetListing = listings.find((l) => l.id === listingId);
-    if (!targetListing || targetListing.status !== "available") return false;
+    if (!targetListing) {
+      return { success: false, error: "Food listing not found." };
+    }
+    if (targetListing.status !== "available") {
+      return { success: false, error: `This food batch is already ${targetListing.status}.` };
+    }
 
-    setListings((prev) =>
-      prev.map((item) =>
-        item.id === listingId
-          ? {
-              ...item,
-              status: "claimed",
-              claimedByNgoId: ngoId,
-              claimedByNgoName: ngoName,
-            }
-          : item
-      )
-    );
-
-    fetch("/api/claims", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ listingId, ngoId, ngoName, ngoContact, eta, driverId }),
-    })
-      .then((res) => res.json())
-      .then(() => refreshData())
-      .catch((err) => {
-        console.error("Failed to claim listing in MySQL:", err);
-        refreshData();
+    try {
+      const res = await fetch("/api/claims", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ listingId, ngoId, ngoName, ngoContact, eta, driverId }),
       });
+      const data = await res.json();
+      if (!data.success) {
+        return { success: false, error: data.error || "Failed to claim listing in database." };
+      }
 
-    return true;
+      await refreshData();
+      return {
+        success: true,
+        verificationCode: data.verificationCode,
+      };
+    } catch (err: any) {
+      console.error("Failed to claim listing in MySQL:", err);
+      return { success: false, error: err.message || "Network error while claiming batch." };
+    }
   };
 
   const updateClaimStatus = (
@@ -189,6 +198,7 @@ export function DatabaseProvider({ children }: { children: React.ReactNode }) {
           ? {
               ...c,
               status,
+              driverId: driverInfo?.driverId || c.driverId,
               driverName: driverInfo?.name || c.driverName,
               driverPhone: driverInfo?.phone || c.driverPhone,
               eta: status === "completed" ? "Delivered & Verified" : status === "in_transit" ? "Out for Pickup" : c.eta,
@@ -248,6 +258,34 @@ export function DatabaseProvider({ children }: { children: React.ReactNode }) {
       });
   };
 
+  const addReview = async (review: {
+    claimId: string;
+    donorId?: string;
+    ngoId: string;
+    foodQualityRating: number;
+    packagingRating: number;
+    hygieneRating: number;
+    reviewComments: string;
+    isSafeForConsumption: boolean;
+  }) => {
+    try {
+      const res = await fetch("/api/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(review),
+      });
+      const data = await res.json();
+      if (!data.success) {
+        return { success: false, error: data.error || "Failed to record review" };
+      }
+      await refreshData();
+      return { success: true };
+    } catch (err: any) {
+      console.error("Failed to submit review:", err);
+      return { success: false, error: err.message || "Network error submitting review" };
+    }
+  };
+
   const executeSql = async (query: string) => {
     try {
       const res = await fetch("/api/sql", {
@@ -303,6 +341,7 @@ export function DatabaseProvider({ children }: { children: React.ReactNode }) {
         addListing,
         claimListing,
         updateClaimStatus,
+        addReview,
         updateNgoVerification,
         deleteListing,
         executeSql,

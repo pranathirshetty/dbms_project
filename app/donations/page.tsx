@@ -27,6 +27,7 @@ import {
   HeartHandshake,
   Check,
   Layers,
+  ArrowRight,
 } from "lucide-react";
 
 export default function DonationsPage() {
@@ -38,7 +39,25 @@ export default function DonationsPage() {
   const [selectedListing, setSelectedListing] = useState<FoodListing | null>(null);
   const [isClaimModalOpen, setIsClaimModalOpen] = useState(false);
   const [selectedShelterId, setSelectedShelterId] = useState(shelters[0]?.id || "");
+  const [claimingPersonName, setClaimingPersonName] = useState("");
+  const [claimingContactPhone, setClaimingContactPhone] = useState("");
+  const [claimEta, setClaimEta] = useState("Within 45 mins");
   const [claimSuccessMessage, setClaimSuccessMessage] = useState<string | null>(null);
+  const [claimSuccessData, setClaimSuccessData] = useState<{
+    listingId: string;
+    foodTitle: string;
+    shelterId: string;
+    shelterName: string;
+    verificationCode: string;
+  } | null>(null);
+  const [claimErrorMessage, setClaimErrorMessage] = useState<string | null>(null);
+  const [isSubmittingClaim, setIsSubmittingClaim] = useState(false);
+
+  React.useEffect(() => {
+    if (!selectedShelterId && shelters.length > 0) {
+      setSelectedShelterId(shelters[0].id);
+    }
+  }, [shelters, selectedShelterId]);
 
   // Exact requested categories: Cooked Meals, Bakery, Produce, Packaged
   const categoryTabs = [
@@ -82,6 +101,19 @@ export default function DonationsPage() {
           : item.status === "completed";
 
       return matchesSearch && matchesCategory && matchesStatus;
+    }).sort((a, b) => {
+      // Priority: available (0) -> in_transit/claimed (1) -> completed/expired (2)
+      const getPriority = (status: string) => {
+        if (status === "available") return 0;
+        if (status === "claimed" || status === "in_transit") return 1;
+        return 2;
+      };
+
+      const priorityDiff = getPriority(a.status) - getPriority(b.status);
+      if (priorityDiff !== 0) return priorityDiff;
+
+      // If same status priority, sort by newest creation date first
+      return (b.createdAt || "").localeCompare(a.createdAt || "");
     });
   }, [listings, searchQuery, selectedCategory, statusFilter]);
 
@@ -89,29 +121,56 @@ export default function DonationsPage() {
     setSelectedListing(listing);
     setIsClaimModalOpen(true);
     setClaimSuccessMessage(null);
+    setClaimSuccessData(null);
+    setClaimErrorMessage(null);
+    const chosen = shelters.find((s) => s.id === selectedShelterId) || shelters[0];
+    if (chosen) {
+      setClaimingPersonName(chosen.contactPerson || "");
+      setClaimingContactPhone(chosen.phone || "");
+    }
+    setClaimEta("Within 45 mins");
   };
 
-  const confirmClaim = (e: React.FormEvent) => {
+  const confirmClaim = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedListing) return;
 
     const chosenShelter = shelters.find((s) => s.id === selectedShelterId) || shelters[0];
-    const success = claimListing(
+    if (!chosenShelter) {
+      setClaimErrorMessage("Please select a verified shelter organization.");
+      return;
+    }
+
+    setIsSubmittingClaim(true);
+    setClaimErrorMessage(null);
+
+    const contactStr = claimingPersonName.trim()
+      ? `${claimingPersonName.trim()} (${claimingContactPhone.trim() || chosenShelter.phone})`
+      : chosenShelter.phone;
+
+    const res = await claimListing(
       selectedListing.id,
       chosenShelter.id,
       chosenShelter.name,
-      chosenShelter.phone,
-      "Within 45 mins"
+      contactStr,
+      claimEta
     );
 
-    if (success) {
+    setIsSubmittingClaim(false);
+
+    if (res.success) {
+      setClaimSuccessData({
+        listingId: selectedListing.id,
+        foodTitle: selectedListing.title,
+        shelterId: chosenShelter.id,
+        shelterName: chosenShelter.name,
+        verificationCode: res.verificationCode || "Generated",
+      });
       setClaimSuccessMessage(
-        `Batch ${selectedListing.id} successfully claimed by ${chosenShelter.name}! Verification OTP recorded in DBMS audit ledger.`
+        `Batch ${selectedListing.id} successfully claimed by ${claimingPersonName || chosenShelter.name}! Verification OTP: ${res.verificationCode || "Generated"} recorded in MySQL ledger.`
       );
-      setTimeout(() => {
-        setIsClaimModalOpen(false);
-        setClaimSuccessMessage(null);
-      }, 2200);
+    } else {
+      setClaimErrorMessage(res.error || "Unable to claim this batch. Please try again.");
     }
   };
 
@@ -369,9 +428,25 @@ export default function DonationsPage() {
                           <HeartHandshake className="w-3.5 h-3.5" />
                           Claim as NGO
                         </button>
+                      ) : isClaimed ? (
+                        <Link
+                          href={`/dashboard/ngo${item.claimedByNgoId ? `?shelterId=${item.claimedByNgoId}` : ""}`}
+                          className="flex-1 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-300 text-xs font-bold text-center hover:bg-amber-100 flex items-center justify-center gap-1.5 transition-colors shadow-xs"
+                        >
+                          <Truck className="w-3.5 h-3.5 text-amber-600" />
+                          <span>Dispatch Courier</span>
+                        </Link>
+                      ) : isInTransit ? (
+                        <Link
+                          href={`/dashboard/ngo${item.claimedByNgoId ? `?shelterId=${item.claimedByNgoId}` : ""}`}
+                          className="flex-1 py-2 rounded-xl bg-blue-50 text-blue-800 border border-blue-300 text-xs font-bold text-center hover:bg-blue-100 flex items-center justify-center gap-1.5 transition-colors shadow-xs"
+                        >
+                          <Truck className="w-3.5 h-3.5 text-blue-600" />
+                          <span>Track Courier</span>
+                        </Link>
                       ) : (
                         <div className="flex-1 py-2 rounded-xl bg-slate-100 text-slate-400 text-xs font-bold text-center cursor-not-allowed">
-                          {isClaimed ? "Reserved by NGO" : isInTransit ? "In-Transit" : "Completed"}
+                          Delivered & Verified
                         </div>
                       )}
                     </div>
@@ -403,15 +478,67 @@ export default function DonationsPage() {
               </div>
 
               <div className="p-6">
-                {claimSuccessMessage ? (
-                  <div className="py-6 text-center space-y-3">
-                    <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
-                      <CheckCircle2 className="w-8 h-8" />
+                {claimSuccessData ? (
+                  <div className="py-2 space-y-4">
+                    <div className="text-center space-y-1.5">
+                      <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+                        <CheckCircle2 className="w-6 h-6" />
+                      </div>
+                      <h4 className="text-lg font-black text-slate-900">Batch Reserved in MySQL!</h4>
+                      <p className="text-xs text-slate-600">
+                        Locked for <strong>{claimSuccessData.shelterName}</strong>. Status changed to <strong>CLAIMED</strong>.
+                      </p>
                     </div>
-                    <h4 className="text-lg font-bold text-slate-900">Batch Reserved!</h4>
-                    <p className="text-xs text-slate-600 max-w-sm mx-auto leading-relaxed">
-                      {claimSuccessMessage}
-                    </p>
+
+                    <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
+                      <span className="text-[10px] uppercase font-bold text-emerald-800 tracking-wider block mb-1">
+                        Pickup Verification Security PIN / OTP
+                      </span>
+                      <span className="font-mono text-2xl font-black text-emerald-800 tracking-widest">
+                        {claimSuccessData.verificationCode}
+                      </span>
+                      <p className="text-[11px] text-emerald-700 mt-1">
+                        Recorded in MySQL ledger. Share this with your logistics driver to verify handover.
+                      </p>
+                    </div>
+
+                    <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2 text-xs">
+                      <p className="font-bold text-slate-700">What to do next?</p>
+                      <div className="space-y-1.5 text-slate-600 text-[11px]">
+                        <div className="flex items-center gap-2">
+                          <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center shrink-0">1</span>
+                          <span>Open <strong>NGO Dashboard</strong> &rarr; Click <strong>&quot;Dispatch Vehicle&quot;</strong> to assign a courier.</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-700 font-bold flex items-center justify-center shrink-0">2</span>
+                          <span>Food status transitions to <strong>IN-TRANSIT</strong> in MySQL.</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center shrink-0">3</span>
+                          <span>On delivery arrival, enter <strong>Security OTP</strong> to mark completed.</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="pt-2 flex flex-col sm:flex-row items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsClaimModalOpen(false);
+                          setClaimSuccessData(null);
+                        }}
+                        className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold hover:bg-slate-50"
+                      >
+                        Stay on Catalog
+                      </button>
+                      <Link
+                        href={`/dashboard/ngo?shelterId=${claimSuccessData.shelterId}`}
+                        className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700 flex items-center justify-center gap-2 shadow-md"
+                      >
+                        <span>Dispatch Courier in NGO Dashboard</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </Link>
+                    </div>
                   </div>
                 ) : (
                   <form onSubmit={confirmClaim} className="space-y-4 text-xs">
@@ -428,16 +555,76 @@ export default function DonationsPage() {
                       </label>
                       <select
                         value={selectedShelterId}
-                        onChange={(e) => setSelectedShelterId(e.target.value)}
+                        onChange={(e) => {
+                          const sid = e.target.value;
+                          setSelectedShelterId(sid);
+                          const chosen = shelters.find((s) => s.id === sid);
+                          if (chosen) {
+                            setClaimingPersonName(chosen.contactPerson || "");
+                            setClaimingContactPhone(chosen.phone || "");
+                          }
+                        }}
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-white"
                       >
                         {shelters.map((s) => (
                           <option key={s.id} value={s.id}>
-                            {s.name} ({s.shelterType} - Capacity: {s.capacity})
+                            {s.name} ({s.shelterType})
                           </option>
                         ))}
                       </select>
                     </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block font-bold text-slate-700 mb-1">
+                          Claiming Officer / Coordinator Name *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g. Sister Philomena"
+                          value={claimingPersonName}
+                          onChange={(e) => setClaimingPersonName(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-bold text-slate-700 mb-1">
+                          Officer Contact Phone *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g. +91 91234 56789"
+                          value={claimingContactPhone}
+                          onChange={(e) => setClaimingContactPhone(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">
+                        Estimated Pickup Window / ETA *
+                      </label>
+                      <select
+                        value={claimEta}
+                        onChange={(e) => setClaimEta(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-white"
+                      >
+                        <option value="Within 30 mins (Urgent Pickup)">Within 30 mins (Urgent Pickup)</option>
+                        <option value="Within 45 mins (Standard)">Within 45 mins (Standard)</option>
+                        <option value="Within 1-2 hours">Within 1-2 hours</option>
+                        <option value="Within 3 hours">Within 3 hours</option>
+                      </select>
+                    </div>
+
+                    {claimErrorMessage && (
+                      <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+                        <span>{claimErrorMessage}</span>
+                      </div>
+                    )}
 
                     <div className="pt-2 flex items-center justify-end gap-3">
                       <button
@@ -449,9 +636,17 @@ export default function DonationsPage() {
                       </button>
                       <button
                         type="submit"
-                        className="px-5 py-2 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700 shadow-md"
+                        disabled={isSubmittingClaim}
+                        className="px-5 py-2 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700 shadow-md disabled:opacity-60 flex items-center gap-2"
                       >
-                        Confirm Claim
+                        {isSubmittingClaim ? (
+                          <>
+                            <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                            <span>Locking in MySQL...</span>
+                          </>
+                        ) : (
+                          <span>Confirm Claim</span>
+                        )}
                       </button>
                     </div>
                   </form>
@@ -513,7 +708,7 @@ export default function DonationsPage() {
                   </div>
                 )}
 
-                <div className="pt-2 flex justify-end gap-2">
+                <div className="pt-2 flex flex-wrap items-center justify-end gap-2">
                   <button
                     onClick={() => setSelectedListing(null)}
                     className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold hover:bg-slate-200"
@@ -527,10 +722,19 @@ export default function DonationsPage() {
                         setSelectedListing(null);
                         handleClaim(cur);
                       }}
-                      className="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700"
+                      className="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700 shadow-sm"
                     >
                       Proceed to Claim
                     </button>
+                  )}
+                  {(selectedListing.status === "claimed" || selectedListing.status === "in_transit") && (
+                    <Link
+                      href={`/dashboard/ngo${selectedListing.claimedByNgoId ? `?shelterId=${selectedListing.claimedByNgoId}` : ""}`}
+                      className="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold hover:bg-blue-700 flex items-center gap-1.5 shadow-sm"
+                    >
+                      <Truck className="w-4 h-4" />
+                      <span>{selectedListing.status === "in_transit" ? "Track Courier in NGO Dashboard" : "Dispatch Courier in NGO Dashboard"}</span>
+                    </Link>
                   )}
                 </div>
               </div>

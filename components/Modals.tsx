@@ -27,40 +27,63 @@ export function DonateModal({ isOpen, onClose }: DonateModalProps) {
   const router = useRouter();
   const { addListing, donors } = useDatabase();
   const [submittedId, setSubmittedId] = useState<string | null>(null);
+  const [selectedDonorId, setSelectedDonorId] = useState<string>(donors[0]?.id || "DONOR-001");
 
-  const [formData, setFormData] = useState({
+  const emptyFormData = {
     title: "",
-    category: "Cooked Meals" as FoodCategory,
-    servings: "35",
-    quantity: "12 kg",
-    cookedTime: "Today, 1:30 PM",
-    expiryWindow: "Within 4 hours",
-    pickupAddress: donors[0]?.address || "Plot 42, Outer Ring Road, Mahadevapura",
-    contactNumber: donors[0]?.phone || "+91 98765 43210",
-    notes: "Thermal hot pack container. Clean and ready for courier pickup.",
-  });
+    category: "" as unknown as FoodCategory,
+    servings: "",
+    quantity: "",
+    cookedTime: "",
+    expiryWindow: "",
+    pickupAddress: "",
+    contactNumber: "",
+    notes: "",
+  };
+
+  const [formData, setFormData] = useState(emptyFormData);
+
+  // Auto-fill donor address and phone on initial load or donor change
+  React.useEffect(() => {
+    const current = donors.find((d) => d.id === selectedDonorId) || donors[0];
+    if (current && !formData.pickupAddress) {
+      setFormData((prev) => ({
+        ...prev,
+        pickupAddress: current.address,
+        contactNumber: current.phone,
+      }));
+    }
+  }, [donors, selectedDonorId]);
 
   if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const donor = donors[0];
+    const donor = donors.find((d) => d.id === selectedDonorId) || donors[0] || {
+      id: "DONOR-001",
+      organization: "Community Food Donor",
+      type: "Restaurant",
+      city: "Bengaluru",
+      address: "Main Street, Bengaluru",
+      phone: "+91 98765 43210",
+    };
+
     const created = addListing({
       donorId: donor.id,
       donorName: donor.organization,
       donorType: donor.type,
-      title: formData.title || "Cooked Meals (Chef's Special)",
+      title: formData.title.trim() || "Fresh Surplus Food Batch",
       category: formData.category,
-      servings: Number(formData.servings) || 30,
-      quantityWeight: formData.quantity,
-      cookedTime: formData.cookedTime,
-      expiryWindow: formData.expiryWindow,
+      servings: Number(formData.servings) || 10,
+      quantityWeight: formData.quantity.trim() || `${formData.servings} portions`,
+      cookedTime: formData.cookedTime.trim() || "Prepared today",
+      expiryWindow: formData.expiryWindow.trim(),
       dietary: ["Vegetarian"],
-      temperature: "Hot (>60°C)",
-      pickupAddress: formData.pickupAddress,
+      temperature: formData.category === "Bakery & Pastries" ? "Ambient / Room Temp" : "Hot (>60°C)",
+      pickupAddress: formData.pickupAddress.trim() || donor.address,
       city: donor.city,
-      contactPhone: formData.contactNumber,
-      specialInstructions: formData.notes,
+      contactPhone: formData.contactNumber.trim() || donor.phone,
+      specialInstructions: formData.notes.trim() || "Clean and packed for immediate redistribution.",
     });
 
     setSubmittedId(created.id);
@@ -68,17 +91,7 @@ export function DonateModal({ isOpen, onClose }: DonateModalProps) {
 
   const resetAndClose = () => {
     setSubmittedId(null);
-    setFormData({
-      title: "",
-      category: "Cooked Meals",
-      servings: "35",
-      quantity: "12 kg",
-      cookedTime: "Today, 1:30 PM",
-      expiryWindow: "Within 4 hours",
-      pickupAddress: donors[0]?.address || "Plot 42, Outer Ring Road, Mahadevapura",
-      contactNumber: donors[0]?.phone || "+91 98765 43210",
-      notes: "Thermal hot pack container. Clean and ready for courier pickup.",
-    });
+    setFormData(emptyFormData);
     onClose();
   };
 
@@ -146,6 +159,34 @@ export function DonateModal({ isOpen, onClose }: DonateModalProps) {
             <form onSubmit={handleSubmit} className="space-y-4 text-xs">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
+                  Donating As (Restaurant / Hotel / Donor Profile) *
+                </label>
+                <select
+                  value={selectedDonorId}
+                  onChange={(e) => {
+                    const chosenId = e.target.value;
+                    setSelectedDonorId(chosenId);
+                    const chosen = donors.find((d) => d.id === chosenId);
+                    if (chosen) {
+                      setFormData((prev) => ({
+                        ...prev,
+                        pickupAddress: chosen.address,
+                        contactNumber: chosen.phone,
+                      }));
+                    }
+                  }}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-white focus:ring-2 focus:ring-emerald-500"
+                >
+                  {donors.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.organization} ({d.type} — {d.address}, {d.city})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
                   Food Item / Description *
                 </label>
                 <input
@@ -162,10 +203,12 @@ export function DonateModal({ isOpen, onClose }: DonateModalProps) {
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Category *</label>
                   <select
+                    required
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value as FoodCategory })}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-emerald-500 bg-white"
                   >
+                    <option value="" disabled>-- Select a food category --</option>
                     <option value="Cooked Meals">Cooked Meals (Buffet / Catered)</option>
                     <option value="Fresh Produce">Fresh Produce (Vegetables / Fruits)</option>
                     <option value="Bakery & Pastries">Bakery & Breads</option>
@@ -179,7 +222,8 @@ export function DonateModal({ isOpen, onClose }: DonateModalProps) {
                   <input
                     type="number"
                     required
-                    min={5}
+                    min={1}
+                    placeholder="e.g. 50"
                     value={formData.servings}
                     onChange={(e) => setFormData({ ...formData, servings: e.target.value })}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-emerald-500"
@@ -193,7 +237,7 @@ export function DonateModal({ isOpen, onClose }: DonateModalProps) {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Within 4 hours"
+                    placeholder="e.g. Safe till 9:00 PM (Within 4 hours)"
                     value={formData.expiryWindow}
                     onChange={(e) => setFormData({ ...formData, expiryWindow: e.target.value })}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-emerald-500"
@@ -205,6 +249,7 @@ export function DonateModal({ isOpen, onClose }: DonateModalProps) {
                   <input
                     type="text"
                     required
+                    placeholder="e.g. +91 98765 43210"
                     value={formData.contactNumber}
                     onChange={(e) => setFormData({ ...formData, contactNumber: e.target.value })}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-emerald-500"
@@ -217,6 +262,7 @@ export function DonateModal({ isOpen, onClose }: DonateModalProps) {
                 <input
                   type="text"
                   required
+                  placeholder="e.g. 15th Main, Jayanagar 4th Block, Bengaluru"
                   value={formData.pickupAddress}
                   onChange={(e) => setFormData({ ...formData, pickupAddress: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-emerald-500"
