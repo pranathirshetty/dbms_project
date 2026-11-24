@@ -1,4 +1,4 @@
-export type UserRole = "donor" | "ngo" | "admin";
+export type UserRole = "donor" | "ngo" | "admin" | "volunteer";
 
 export type FoodCategory =
   | "Cooked Meals"
@@ -21,6 +21,51 @@ export type ListingStatus =
   | "completed"
   | "expired";
 
+export interface FoodCategoryItem {
+  id: string;
+  categoryName: string;
+  requiredTemperature: string;
+  maxSafeHours: number;
+  storageGuidelines: string;
+}
+
+export interface VolunteerDriver {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  vehicleType: string;
+  vehicleNumber: string;
+  city: string;
+  availabilityStatus: "available" | "on_delivery" | "offline";
+  totalDeliveriesCompleted: number;
+  rating: number;
+}
+
+export interface FeedbackReview {
+  id: string;
+  claimId: string;
+  donorId: string;
+  ngoId: string;
+  foodQualityRating: number;
+  packagingRating: number;
+  hygieneRating: number;
+  reviewComments: string;
+  isSafeForConsumption: boolean;
+  createdAt: string;
+}
+
+export interface UserAccount {
+  id: string;
+  username: string;
+  email: string;
+  role: UserRole;
+  associatedEntityId?: string;
+  status: "active" | "inactive" | "suspended";
+  lastLogin?: string;
+  createdAt: string;
+}
+
 export interface DonorProfile {
   id: string;
   name: string;
@@ -33,6 +78,7 @@ export interface DonorProfile {
   verified: boolean;
   totalDonationsCount: number;
   totalMealsServed: number;
+  rating?: number;
 }
 
 export interface NGOProfile {
@@ -59,6 +105,7 @@ export interface FoodListing {
   donorId: string;
   donorName: string;
   donorType: string;
+  categoryId?: string;
   title: string;
   category: FoodCategory;
   servings: number;
@@ -90,13 +137,15 @@ export interface ClaimRecord {
   ngoId: string;
   ngoName: string;
   ngoContact: string;
+  driverId?: string;
+  driverName?: string;
+  driverPhone?: string;
   servings: number;
   claimedAt: string;
   status: "claimed" | "in_transit" | "completed";
   eta: string;
-  driverName?: string;
-  driverPhone?: string;
   verificationCode: string;
+  deliveredAt?: string;
 }
 
 export interface AuditLog {
@@ -104,7 +153,7 @@ export interface AuditLog {
   timestamp: string;
   actor: string;
   action: "INSERT" | "UPDATE" | "DELETE" | "CLAIM" | "DISPATCH" | "DELIVERY_CONFIRM";
-  tableName: "FOOD_LISTINGS" | "CLAIMS" | "DONOR_PROFILES" | "NGO_SHELTERS" | "SYSTEM_CONFIG";
+  tableName: "FOOD_LISTINGS" | "CLAIMS" | "DONOR_PROFILES" | "NGO_SHELTERS" | "SYSTEM_CONFIG" | "VOLUNTEERS_DRIVERS" | "FEEDBACK_REVIEWS" | "FOOD_CATEGORIES";
   recordId: string;
   details: string;
   sqlStatement: string;
@@ -113,6 +162,7 @@ export interface AuditLog {
 export interface DatabaseMetrics {
   totalDonors: number;
   totalShelters: number;
+  totalDrivers: number;
   totalListingsCount: number;
   activeAvailableListings: number;
   claimedInTransit: number;

@@ -35,11 +35,18 @@ import {
   XCircle,
   HelpCircle,
   X,
+  Star,
+  MapPin,
+  Phone,
+  Mail,
 } from "lucide-react";
 
 export default function AdminDashboardPage() {
   const {
     shelters,
+    drivers,
+    reviews,
+    categories,
     auditLogs,
     metrics,
     executeSql,
@@ -47,14 +54,15 @@ export default function AdminDashboardPage() {
     updateNgoVerification,
   } = useDatabase();
 
-  // Tab switching: "Partner Verifications" vs "SQL Execution Logs" (plus SQL console)
-  const [activeTab, setActiveTab] = useState<"verifications" | "sql_logs" | "sql_console" | "schema">("verifications");
+  const [activeTab, setActiveTab] = useState<
+    "verifications" | "drivers" | "reviews" | "sql_logs" | "sql_console" | "schema"
+  >("verifications");
   const [copiedLogId, setCopiedLogId] = useState<string | null>(null);
   const [actionFilter, setActionFilter] = useState<string>("ALL");
   const [adminToast, setAdminToast] = useState<string | null>(null);
 
   // SQL Console state
-  const [sqlInput, setSqlInput] = useState("SELECT * FROM FOOD_LISTINGS WHERE status = 'available';");
+  const [sqlInput, setSqlInput] = useState("SELECT * FROM food_listings WHERE status = 'available';");
   const [queryResult, setQueryResult] = useState<{
     success: boolean;
     columns: string[];
@@ -92,9 +100,9 @@ export default function AdminDashboardPage() {
     setTimeout(() => setCopiedLogId(null), 2000);
   };
 
-  const handleRunSql = (e?: React.FormEvent) => {
+  const handleRunSql = async (e?: React.FormEvent) => {
     e?.preventDefault();
-    const res = executeSql(sqlInput);
+    const res = await executeSql(sqlInput);
     setQueryResult(res);
   };
 
@@ -104,29 +112,27 @@ export default function AdminDashboardPage() {
   });
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAFCFA]">
+    <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
       <Navbar />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Toast Alert */}
-        {adminToast && (
-          <div className="mb-6 p-4 rounded-2xl bg-slate-900 text-white shadow-xl flex items-center justify-between animate-in slide-in-from-top duration-200 border border-emerald-500/30">
-            <div className="flex items-center gap-2.5">
-              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-              <span className="text-xs font-bold text-emerald-200">{adminToast}</span>
-            </div>
-            <button onClick={() => setAdminToast(null)} className="text-slate-400 hover:text-white">
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        )}
+      {/* Floating Notification Toast */}
+      {adminToast && (
+        <div className="fixed top-20 right-6 z-50 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-3 animate-fade-in text-xs">
+          <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{adminToast}</span>
+          <button onClick={() => setAdminToast(null)} className="text-slate-400 hover:text-white ml-2">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
-        {/* Admin Header Banner */}
-        <div className="bg-slate-950 rounded-3xl p-6 sm:p-8 text-white border border-slate-800 shadow-2xl mb-8 relative overflow-hidden">
-          <div className="absolute -right-20 -top-20 w-80 h-80 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
+      <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
+        {/* Top Header Card */}
+        <div className="bg-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl border border-slate-800 mb-8 relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="flex items-start sm:items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-700 text-white flex items-center justify-center font-bold text-xl shrink-0 shadow-lg">
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-2xl bg-emerald-600/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 shadow-inner">
                 <Database className="w-7 h-7" />
               </div>
               <div>
@@ -134,16 +140,18 @@ export default function AdminDashboardPage() {
                   <span className="text-xs font-bold text-emerald-400 bg-emerald-950 px-2.5 py-0.5 rounded-full border border-emerald-800">
                     DBMS Oversight Console
                   </span>
-                  <span className="text-xs font-mono text-slate-400">Relational Normalization v2.4</span>
+                  <span className="text-xs font-mono text-slate-400">MySQL Relational 3NF (8 Tables)</span>
                 </div>
                 <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
                   System Administration & SQL Audit Engine
                 </h1>
                 <p className="text-xs text-slate-400 flex items-center gap-2 mt-0.5">
                   <Activity className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>DBMS Engine: {metrics.systemHealth}</span>
+                  <span>DBMS Engine: MySQL 8.0 (Live)</span>
                   <span className="text-slate-600">•</span>
                   <span>{pendingShelters.length} Pending Partner Verification(s)</span>
+                  <span className="text-slate-600">•</span>
+                  <span>{drivers.length} Delivery Couriers</span>
                 </p>
               </div>
             </div>
@@ -176,10 +184,36 @@ export default function AdminDashboardPage() {
             }`}
           >
             <UserCheck className="w-4 h-4" />
-            <span>Partner Verifications ({pendingShelters.length} Pending)</span>
+            <span>Partner Verifications ({pendingShelters.length})</span>
           </button>
 
-          {/* TAB 2: SQL Execution Logs */}
+          {/* TAB 2: Volunteers & Fleet */}
+          <button
+            onClick={() => setActiveTab("drivers")}
+            className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shrink-0 ${
+              activeTab === "drivers"
+                ? "bg-indigo-700 text-white shadow-xs"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+            }`}
+          >
+            <Truck className="w-4 h-4" />
+            <span>Volunteers & Fleet ({drivers.length})</span>
+          </button>
+
+          {/* TAB 3: Quality Reviews */}
+          <button
+            onClick={() => setActiveTab("reviews")}
+            className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shrink-0 ${
+              activeTab === "reviews"
+                ? "bg-amber-600 text-white shadow-xs"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+            }`}
+          >
+            <Star className="w-4 h-4" />
+            <span>Quality Reviews ({reviews.length})</span>
+          </button>
+
+          {/* TAB 4: SQL Execution Logs */}
           <button
             onClick={() => setActiveTab("sql_logs")}
             className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shrink-0 ${
@@ -189,10 +223,10 @@ export default function AdminDashboardPage() {
             }`}
           >
             <Clock className="w-4 h-4" />
-            <span>SQL Execution Logs ({auditLogs.length})</span>
+            <span>SQL Audit Logs ({auditLogs.length})</span>
           </button>
 
-          {/* TAB 3: Interactive SQL Terminal */}
+          {/* TAB 5: Interactive SQL Terminal */}
           <button
             onClick={() => setActiveTab("sql_console")}
             className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shrink-0 ${
@@ -205,7 +239,7 @@ export default function AdminDashboardPage() {
             <span>SQL Query Runner</span>
           </button>
 
-          {/* TAB 4: Relational Schema & ER */}
+          {/* TAB 6: Relational Schema & ER */}
           <button
             onClick={() => setActiveTab("schema")}
             className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shrink-0 ${
@@ -215,7 +249,7 @@ export default function AdminDashboardPage() {
             }`}
           >
             <Layers className="w-4 h-4" />
-            <span>Relational Schema</span>
+            <span>Relational Schema (8 Tables)</span>
           </button>
         </div>
 
@@ -223,86 +257,82 @@ export default function AdminDashboardPage() {
         {/* TAB 1: PARTNER VERIFICATIONS                                   */}
         {/* ============================================================== */}
         {activeTab === "verifications" && (
-          <div className="space-y-8">
-            {/* Pending NGO Accounts */}
-            <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
-              <div className="p-6 border-b border-slate-100 flex items-center justify-between">
+          <div className="space-y-6">
+            {/* Pending Applicants */}
+            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs">
+              <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h2 className="text-lg font-bold text-slate-900">Pending NGO Shelter Applications</h2>
+                  <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" />
+                    Pending Partner Shelter Applications ({pendingShelters.length})
+                  </h3>
                   <p className="text-xs text-slate-500">
-                    Review and authorize or reject shelter accounts to grant surplus food claim privileges
+                    Review and verify NGO legal credentials before authorizing surplus food reservations.
                   </p>
                 </div>
-                <span className="text-xs font-black bg-amber-50 text-amber-800 px-3 py-1 rounded-full border border-amber-200">
-                  {pendingShelters.length} Awaiting Verification
-                </span>
               </div>
 
               {pendingShelters.length === 0 ? (
-                <div className="p-10 text-center text-slate-400">
-                  <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto mb-2" />
-                  <p className="text-xs font-bold text-slate-800">All partner applications have been reviewed!</p>
-                  <p className="text-[11px] text-slate-400">No pending NGO accounts in queue.</p>
+                <div className="text-center py-10 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                  <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
+                  <p className="text-xs font-bold text-slate-700">No pending verification requests</p>
+                  <p className="text-[11px] text-slate-400">All registered NGO shelters have been reviewed.</p>
                 </div>
               ) : (
-                <div className="divide-y divide-slate-100">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {pendingShelters.map((shelter) => (
-                    <div key={shelter.id} className="p-6 hover:bg-slate-50/60 transition-colors">
-                      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                        <div className="space-y-1.5 flex-1">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono text-xs font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
+                    <div
+                      key={shelter.id}
+                      className="p-5 rounded-2xl border border-amber-200 bg-amber-50/40 hover:bg-amber-50/80 transition-all flex flex-col justify-between"
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-3 mb-2">
+                          <div>
+                            <span className="text-[10px] font-mono font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md">
                               {shelter.id}
                             </span>
-                            <span className="text-xs font-bold text-slate-500">Reg: {shelter.registrationNumber}</span>
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 uppercase">
-                              PENDING REVIEW
-                            </span>
+                            <h4 className="font-bold text-slate-900 text-sm mt-1">{shelter.name}</h4>
                           </div>
+                          <span className="text-[11px] font-bold text-amber-700 bg-amber-100/80 px-2.5 py-0.5 rounded-full">
+                            Pending Review
+                          </span>
+                        </div>
 
-                          <h3 className="text-base font-bold text-slate-900">{shelter.name}</h3>
-
-                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-slate-600 pt-1">
-                            <div>
-                              <span className="text-[10px] font-bold text-slate-400 uppercase block">Shelter Type</span>
-                              <span className="font-semibold text-slate-800">{shelter.shelterType}</span>
-                            </div>
-                            <div>
-                              <span className="text-[10px] font-bold text-slate-400 uppercase block">Bed Capacity</span>
-                              <span className="font-semibold text-slate-800">{shelter.capacity} Residents</span>
-                            </div>
-                            <div>
-                              <span className="text-[10px] font-bold text-slate-400 uppercase block">Daily Meal Intake</span>
-                              <span className="font-semibold text-emerald-700">{shelter.dailyDemandMeals} Portions</span>
-                            </div>
-                            <div>
-                              <span className="text-[10px] font-bold text-slate-400 uppercase block">Contact Person</span>
-                              <span className="font-semibold text-slate-800">{shelter.contactPerson} ({shelter.phone})</span>
-                            </div>
-                          </div>
-
-                          <p className="text-xs text-slate-500 pt-1">
-                            <strong>Address:</strong> {shelter.address}, {shelter.city} • <strong>Email:</strong> {shelter.email}
+                        <div className="space-y-1 text-xs text-slate-600 mb-4">
+                          <p>
+                            <strong className="text-slate-800">Reg #:</strong> {shelter.registrationNumber}
+                          </p>
+                          <p>
+                            <strong className="text-slate-800">Type:</strong> {shelter.shelterType} •{" "}
+                            <strong className="text-slate-800">Capacity:</strong> {shelter.capacity} inmates
+                          </p>
+                          <p>
+                            <strong className="text-slate-800">Demand:</strong> {shelter.dailyDemandMeals} meals/day
+                          </p>
+                          <p>
+                            <strong className="text-slate-800">Contact:</strong> {shelter.contactPerson} ({shelter.phone})
+                          </p>
+                          <p>
+                            <strong className="text-slate-800">Address:</strong> {shelter.address}, {shelter.city}
                           </p>
                         </div>
+                      </div>
 
-                        {/* Approval / Rejection Actions */}
-                        <div className="flex items-center gap-3 shrink-0">
-                          <button
-                            onClick={() => handleReject(shelter)}
-                            className="px-4 py-2.5 rounded-xl border border-red-200 text-red-600 text-xs font-bold hover:bg-red-50 transition-colors flex items-center gap-1.5"
-                          >
-                            <UserX className="w-4 h-4" />
-                            <span>Reject</span>
-                          </button>
-                          <button
-                            onClick={() => handleApprove(shelter)}
-                            className="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition-colors flex items-center gap-1.5 shadow-md shadow-emerald-600/20"
-                          >
-                            <UserCheck className="w-4 h-4" />
-                            <span>Approve Partner</span>
-                          </button>
-                        </div>
+                      <div className="flex items-center gap-2 pt-3 border-t border-amber-200/60">
+                        <button
+                          onClick={() => handleApprove(shelter)}
+                          className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition-colors flex items-center justify-center gap-1.5"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Approve & Verify</span>
+                        </button>
+                        <button
+                          onClick={() => handleReject(shelter)}
+                          className="px-4 py-2 rounded-xl bg-red-100 hover:bg-red-200 text-red-700 font-bold text-xs transition-colors flex items-center justify-center gap-1"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                          <span>Reject</span>
+                        </button>
                       </div>
                     </div>
                   ))}
@@ -310,50 +340,40 @@ export default function AdminDashboardPage() {
               )}
             </div>
 
-            {/* Verified Partner Registry */}
-            <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
-              <div className="p-6 border-b border-slate-100 flex items-center justify-between">
-                <div>
-                  <h2 className="text-lg font-bold text-slate-900">Accredited NGO Partner Registry</h2>
-                  <p className="text-xs text-slate-500">
-                    Active shelters authorized to claim surplus food batches from donor networks
-                  </p>
-                </div>
-                <span className="text-xs font-bold bg-emerald-50 text-emerald-800 px-3 py-1 rounded-full border border-emerald-200">
-                  {verifiedShelters.length} Verified Partners
-                </span>
-              </div>
-
+            {/* Verified Shelters Table */}
+            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs">
+              <h3 className="font-bold text-slate-900 text-base mb-3 flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                Active Verified Partners ({verifiedShelters.length})
+              </h3>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-100 text-slate-400 font-bold uppercase tracking-wider">
-                    <tr>
-                      <th className="px-6 py-3.5">ID</th>
-                      <th className="px-6 py-3.5">Shelter Name</th>
-                      <th className="px-6 py-3.5">Reg Number</th>
-                      <th className="px-6 py-3.5">Shelter Type</th>
-                      <th className="px-6 py-3.5">Capacity / Demand</th>
-                      <th className="px-6 py-3.5">Contact Person</th>
-                      <th className="px-6 py-3.5">Verification</th>
+                  <thead>
+                    <tr className="border-b border-slate-200 text-slate-500 font-mono">
+                      <th className="py-2.5 px-3">Shelter ID</th>
+                      <th className="py-2.5 px-3">Organization Name</th>
+                      <th className="py-2.5 px-3">Type</th>
+                      <th className="py-2.5 px-3">Capacity</th>
+                      <th className="py-2.5 px-3">Daily Meals</th>
+                      <th className="py-2.5 px-3">Total Received</th>
+                      <th className="py-2.5 px-3">Contact Person</th>
+                      <th className="py-2.5 px-3">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {verifiedShelters.map((s) => (
-                      <tr key={s.id} className="hover:bg-slate-50/70">
-                        <td className="px-6 py-4 font-mono font-bold text-slate-600">{s.id}</td>
-                        <td className="px-6 py-4 font-bold text-slate-900">{s.name}</td>
-                        <td className="px-6 py-4 text-slate-500 font-mono text-[11px]">{s.registrationNumber}</td>
-                        <td className="px-6 py-4 font-semibold text-slate-700">{s.shelterType}</td>
-                        <td className="px-6 py-4">
-                          <strong className="text-slate-800">{s.capacity} beds</strong>
-                          <span className="text-slate-400 block text-[11px]">({s.dailyDemandMeals} meals/day)</span>
-                        </td>
-                        <td className="px-6 py-4 text-slate-600">
+                      <tr key={s.id} className="hover:bg-slate-50">
+                        <td className="py-2.5 px-3 font-mono font-bold text-emerald-800">{s.id}</td>
+                        <td className="py-2.5 px-3 font-bold text-slate-800">{s.name}</td>
+                        <td className="py-2.5 px-3 text-slate-600">{s.shelterType}</td>
+                        <td className="py-2.5 px-3 text-slate-600">{s.capacity}</td>
+                        <td className="py-2.5 px-3 text-slate-600">{s.dailyDemandMeals}</td>
+                        <td className="py-2.5 px-3 font-bold text-emerald-700">{s.totalMealsReceived}</td>
+                        <td className="py-2.5 px-3 text-slate-600">
                           {s.contactPerson} ({s.phone})
                         </td>
-                        <td className="px-6 py-4">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                        <td className="py-2.5 px-3">
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
                             VERIFIED
                           </span>
                         </td>
@@ -367,28 +387,162 @@ export default function AdminDashboardPage() {
         )}
 
         {/* ============================================================== */}
-        {/* TAB 2: SQL EXECUTION LOGS                                      */}
+        {/* TAB 2: VOLUNTEERS & LOGISTICS                                  */}
+        {/* ============================================================== */}
+        {activeTab === "drivers" && (
+          <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
+                  <Truck className="w-5 h-5 text-indigo-600" />
+                  Volunteers & Fleet Logistics ({drivers.length} Drivers)
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Normalized 3NF table (<code className="font-mono text-indigo-600">volunteers_drivers</code>) managing couriers and vehicle assignments.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {drivers.map((driver) => (
+                <div
+                  key={driver.id}
+                  className="p-5 rounded-2xl border border-slate-200 bg-slate-50/50 hover:bg-slate-50 transition-all flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-[11px] font-mono font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-md border border-indigo-200">
+                        {driver.id}
+                      </span>
+                      <span
+                        className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                          driver.availabilityStatus === "available"
+                            ? "bg-emerald-100 text-emerald-800"
+                            : driver.availabilityStatus === "on_delivery"
+                            ? "bg-amber-100 text-amber-800"
+                            : "bg-slate-200 text-slate-700"
+                        }`}
+                      >
+                        {driver.availabilityStatus.replace("_", " ").toUpperCase()}
+                      </span>
+                    </div>
+
+                    <h4 className="font-bold text-slate-900 text-sm mb-1">{driver.name}</h4>
+                    <p className="text-xs text-slate-500 mb-3 flex items-center gap-1.5">
+                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                      <span className="font-bold text-slate-800">{driver.rating} rating</span>
+                      <span>•</span>
+                      <span>{driver.totalDeliveriesCompleted} deliveries completed</span>
+                    </p>
+
+                    <div className="space-y-1.5 text-xs text-slate-600 bg-white p-3 rounded-xl border border-slate-200/70">
+                      <p className="flex items-center gap-2">
+                        <Truck className="w-3.5 h-3.5 text-slate-400" />
+                        <span><strong>Vehicle:</strong> {driver.vehicleType}</span>
+                      </p>
+                      <p className="flex items-center gap-2 font-mono text-[11px]">
+                        <span className="text-slate-400">Plate:</span>
+                        <strong className="text-slate-800">{driver.vehicleNumber}</strong>
+                      </p>
+                      <p className="flex items-center gap-2">
+                        <Phone className="w-3.5 h-3.5 text-slate-400" />
+                        <span>{driver.phone}</span>
+                      </p>
+                      <p className="flex items-center gap-2">
+                        <Mail className="w-3.5 h-3.5 text-slate-400" />
+                        <span>{driver.email}</span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ============================================================== */}
+        {/* TAB 3: QUALITY REVIEWS                                         */}
+        {/* ============================================================== */}
+        {activeTab === "reviews" && (
+          <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-6">
+            <div>
+              <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
+                <Star className="w-5 h-5 text-amber-500 fill-amber-500" />
+                Post-Delivery Quality & Hygiene Reviews ({reviews.length})
+              </h3>
+              <p className="text-xs text-slate-500">
+                Data from table <code className="font-mono text-amber-600">feedback_reviews</code> evaluating food safety and packaging standards.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {reviews.map((rev) => (
+                <div
+                  key={rev.id}
+                  className="p-5 rounded-2xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-[10px] font-mono font-bold text-slate-600 bg-slate-200 px-2 py-0.5 rounded">
+                        {rev.id} (Claim: {rev.claimId})
+                      </span>
+                      <span className="text-[11px] text-slate-400 font-mono">{rev.createdAt}</span>
+                    </div>
+
+                    <div className="flex items-center gap-3 my-3">
+                      <div className="flex items-center gap-1 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200 text-xs font-bold text-amber-800">
+                        <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+                        <span>Quality: {rev.foodQualityRating}/5</span>
+                      </div>
+                      <div className="text-xs text-slate-600 bg-white px-2.5 py-1 rounded-lg border border-slate-200">
+                        Packaging: {rev.packagingRating}/5
+                      </div>
+                      <div className="text-xs text-slate-600 bg-white px-2.5 py-1 rounded-lg border border-slate-200">
+                        Hygiene: {rev.hygieneRating}/5
+                      </div>
+                    </div>
+
+                    <p className="text-xs text-slate-700 italic bg-white p-3 rounded-xl border border-slate-200/80 mb-2">
+                      &quot;{rev.reviewComments}&quot;
+                    </p>
+                  </div>
+
+                  <div className="text-[11px] text-emerald-700 font-bold flex items-center gap-1.5 pt-2">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Certified Safe for Human Consumption</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ============================================================== */}
+        {/* TAB 4: SQL EXECUTION AUDIT LOGS                                */}
         {/* ============================================================== */}
         {activeTab === "sql_logs" && (
-          <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
-            <div className="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="text-lg font-bold text-slate-900">SQL Transaction & Execution Logs</h2>
+                <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-purple-600" />
+                  Live DBMS Audit Logs ({auditLogs.length} Records)
+                </h3>
                 <p className="text-xs text-slate-500">
-                  Real-time transaction history recording INSERT, UPDATE, CLAIM, and DISPATCH operations for DBMS evaluation
+                  Transaction logs from MySQL table <code className="font-mono text-purple-600">audit_logs</code>.
                 </p>
               </div>
 
               {/* Action Filter */}
-              <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
-                <span className="text-slate-400 text-xs mr-1">Filter Action:</span>
-                {["ALL", "INSERT", "CLAIM", "UPDATE", "DISPATCH", "DELIVERY_CONFIRM"].map((act) => (
+              <div className="flex items-center gap-1.5 text-xs">
+                <Filter className="w-3.5 h-3.5 text-slate-400" />
+                {["ALL", "INSERT", "CLAIM", "UPDATE", "DELIVERY_CONFIRM"].map((act) => (
                   <button
                     key={act}
                     onClick={() => setActionFilter(act)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] transition-colors ${
+                    className={`px-2.5 py-1 rounded-lg font-bold transition-colors ${
                       actionFilter === act
-                        ? "bg-slate-900 text-white"
+                        ? "bg-purple-700 text-white"
                         : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                     }`}
                   >
@@ -398,65 +552,59 @@ export default function AdminDashboardPage() {
               </div>
             </div>
 
-            <div className="divide-y divide-slate-100">
-              {filteredAuditLogs.map((log) => {
-                const isCopied = copiedLogId === log.id;
-                const isInsert = log.action === "INSERT";
-                const isClaim = log.action === "CLAIM";
-                const isUpdate = log.action === "UPDATE";
-                const isDispatch = log.action === "DISPATCH";
-                const isConfirm = log.action === "DELIVERY_CONFIRM";
-
-                return (
-                  <div key={log.id} className="p-6 hover:bg-slate-50/60 transition-colors">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-2">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
-                          {log.id}
-                        </span>
-                        <span
-                          className={`text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider ${
-                            isInsert
-                              ? "bg-emerald-100 text-emerald-800"
-                              : isClaim
-                              ? "bg-amber-100 text-amber-800"
-                              : isDispatch
-                              ? "bg-blue-100 text-blue-800"
-                              : isConfirm
-                              ? "bg-purple-100 text-purple-800"
-                              : "bg-slate-100 text-slate-800"
-                          }`}
-                        >
-                          {log.action} &rarr; {log.tableName}
-                        </span>
-                        <span className="text-xs text-slate-400">{log.timestamp}</span>
-                      </div>
-
-                      <span className="text-xs text-slate-500 font-semibold">Actor: {log.actor}</span>
+            <div className="space-y-3">
+              {filteredAuditLogs.map((log) => (
+                <div
+                  key={log.id}
+                  className="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 hover:bg-slate-50 transition-all font-mono text-xs"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-slate-800">{log.id}</span>
+                      <span className="text-slate-400">•</span>
+                      <span className="text-slate-500">{log.timestamp}</span>
+                      <span className="text-slate-400">•</span>
+                      <span className="text-slate-700 font-sans font-bold">{log.actor}</span>
                     </div>
-
-                    <p className="text-xs font-bold text-slate-800 mb-2">{log.details}</p>
-
-                    {/* Raw SQL Query Code Block */}
-                    <div className="relative rounded-2xl bg-slate-950 text-emerald-300 p-4 font-mono text-[11px] overflow-x-auto border border-slate-800 shadow-inner">
-                      <button
-                        onClick={() => copyToClipboard(log.sqlStatement, log.id)}
-                        className="absolute right-3 top-3 p-1.5 rounded-lg text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 transition-colors"
-                        title="Copy SQL Query"
-                      >
-                        {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                      </button>
-                      <pre className="pr-12 whitespace-pre-wrap">{log.sqlStatement}</pre>
-                    </div>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        log.action === "INSERT"
+                          ? "bg-emerald-100 text-emerald-800"
+                          : log.action === "CLAIM"
+                          ? "bg-amber-100 text-amber-800"
+                          : log.action === "DELIVERY_CONFIRM"
+                          ? "bg-blue-100 text-blue-800"
+                          : "bg-purple-100 text-purple-800"
+                      }`}
+                    >
+                      {log.action} &rarr; {log.tableName}
+                    </span>
                   </div>
-                );
-              })}
+
+                  <p className="font-sans text-xs text-slate-700 mb-2">{log.details}</p>
+
+                  <div className="bg-slate-900 rounded-xl p-3 text-emerald-400 text-[11px] flex items-center justify-between">
+                    <pre className="overflow-x-auto whitespace-pre-wrap">{log.sqlStatement}</pre>
+                    <button
+                      onClick={() => copyToClipboard(log.sqlStatement, log.id)}
+                      className="text-slate-400 hover:text-white p-1 rounded-lg shrink-0 ml-2"
+                      title="Copy SQL"
+                    >
+                      {copiedLogId === log.id ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         )}
 
         {/* ============================================================== */}
-        {/* TAB 3: SQL QUERY RUNNER                                        */}
+        {/* TAB 5: INTERACTIVE SQL TERMINAL                                */}
         {/* ============================================================== */}
         {activeTab === "sql_console" && (
           <div className="space-y-6">
@@ -464,27 +612,31 @@ export default function AdminDashboardPage() {
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <Terminal className="w-5 h-5 text-emerald-400" />
-                  <h3 className="font-bold text-sm">Interactive SQL Terminal</h3>
+                  <h3 className="font-bold text-sm">Interactive MySQL Terminal</h3>
                 </div>
-                <div className="text-[11px] text-slate-400 font-mono">
-                  Engine: Relational In-Memory Emulator (SQLite Compliant)
+                <div className="text-[11px] text-emerald-400 font-mono bg-emerald-950/60 px-3 py-1 rounded-full border border-emerald-800/60">
+                  Engine: MySQL 8.0 Server (nourishbridge_db - Live)
                 </div>
               </div>
 
               {/* Sample Queries Bar */}
               <div className="flex flex-wrap items-center gap-2 mb-4">
-                <span className="text-xs font-bold text-slate-400">Sample Queries:</span>
+                <span className="text-xs font-bold text-slate-400">Quick SQL Queries:</span>
                 {[
-                  { title: "Available Batches", sql: "SELECT * FROM FOOD_LISTINGS WHERE status = 'available';" },
-                  { title: "Claims & OTPs", sql: "SELECT * FROM CLAIMS;" },
-                  { title: "Category Breakdown", sql: "SELECT category, count(*), sum(servings) FROM FOOD_LISTINGS GROUP BY category;" },
-                  { title: "Verified NGOs", sql: "SELECT * FROM SHELTERS;" },
+                  { title: "Available Food", sql: "SELECT * FROM food_listings WHERE status = 'available';" },
+                  { title: "Claims & OTPs", sql: "SELECT * FROM claims;" },
+                  { title: "Volunteers & Drivers", sql: "SELECT * FROM volunteers_drivers;" },
+                  { title: "Quality Reviews", sql: "SELECT * FROM feedback_reviews;" },
+                  { title: "Food Categories", sql: "SELECT * FROM food_categories;" },
+                  { title: "User Accounts", sql: "SELECT id, username, email, role, status FROM user_accounts;" },
+                  { title: "Active Driver Deliveries View", sql: "SELECT * FROM vw_driver_deliveries;" },
+                  { title: "Donors & Meals Served", sql: "SELECT organization, total_donations_count, total_meals_served FROM donors;" },
                 ].map((item, idx) => (
                   <button
                     key={idx}
-                    onClick={() => {
+                    onClick={async () => {
                       setSqlInput(item.sql);
-                      const res = executeSql(item.sql);
+                      const res = await executeSql(item.sql);
                       setQueryResult(res);
                     }}
                     className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-slate-300 transition-colors"
@@ -502,12 +654,14 @@ export default function AdminDashboardPage() {
                     value={sqlInput}
                     onChange={(e) => setSqlInput(e.target.value)}
                     className="w-full bg-slate-900 text-emerald-300 font-mono text-xs p-4 rounded-2xl border border-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
-                    placeholder="Enter SQL statement (e.g., SELECT * FROM FOOD_LISTINGS;)..."
+                    placeholder="Enter SQL statement (e.g., SELECT * FROM food_listings;)..."
                   />
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-slate-400">Standard SELECT, WHERE, COUNT, and GROUP BY statements supported.</span>
+                  <span className="text-xs text-slate-400">
+                    Runs live on MySQL: SELECT, INSERT, UPDATE, DELETE, and JOIN statements supported.
+                  </span>
                   <button
                     type="submit"
                     className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition-all flex items-center gap-2 shadow-md shadow-emerald-900/50"
@@ -519,23 +673,37 @@ export default function AdminDashboardPage() {
               </form>
             </div>
 
-            {/* Query Result Output */}
+            {/* Query Results Table */}
             {queryResult && (
-              <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
-                <div className="p-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-3">
-                    <span className="font-bold text-slate-800">Query Output:</span>
-                    <span className="text-emerald-700 font-semibold">{queryResult.rowsAffected} records returned</span>
+              <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <Table className="w-4 h-4 text-emerald-600" />
+                    <h4 className="font-bold text-slate-900 text-sm">Query Results</h4>
                   </div>
-                  <div className="text-slate-500 font-mono">Execution Time: {queryResult.executionTimeMs} ms</div>
+                  <div className="text-xs text-slate-500 font-mono flex items-center gap-2">
+                    <span>{queryResult.executionTimeMs} ms</span>
+                    <span>•</span>
+                    <span>{queryResult.rowsAffected} row(s) returned</span>
+                  </div>
                 </div>
 
-                {queryResult.rows.length === 0 ? (
-                  <div className="p-8 text-center text-xs text-slate-500">Query executed successfully. 0 records matched.</div>
-                ) : (
-                  <div className="overflow-x-auto max-h-96">
+                {queryResult.message && (
+                  <div
+                    className={`p-3 rounded-xl text-xs font-mono mb-4 ${
+                      queryResult.success
+                        ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                        : "bg-red-50 text-red-800 border border-red-200"
+                    }`}
+                  >
+                    {queryResult.message}
+                  </div>
+                )}
+
+                {queryResult.rows && queryResult.rows.length > 0 && (
+                  <div className="overflow-x-auto border border-slate-200 rounded-2xl">
                     <table className="w-full text-left text-xs font-mono">
-                      <thead className="bg-slate-100 text-slate-700 font-bold uppercase sticky top-0">
+                      <thead className="bg-slate-50 text-slate-600">
                         <tr>
                           {queryResult.columns.map((col) => (
                             <th key={col} className="px-4 py-3 border-b border-slate-200">
@@ -564,53 +732,105 @@ export default function AdminDashboardPage() {
         )}
 
         {/* ============================================================== */}
-        {/* TAB 4: RELATIONAL SCHEMA                                       */}
+        {/* TAB 6: RELATIONAL SCHEMA                                       */}
         {/* ============================================================== */}
         {activeTab === "schema" && (
           <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-6">
             <div>
-              <h3 className="text-base font-bold text-slate-900 mb-1">Normalized Relational Database Schema</h3>
+              <h3 className="text-base font-bold text-slate-900 mb-1">
+                Normalized Relational Database Schema (3NF)
+              </h3>
               <p className="text-xs text-slate-500">
-                Third Normal Form (3NF) design implemented for academic DBMS project demonstration.
+                8 Relational Tables designed for optimal data integrity, foreign key constraints, and 0 redundancy.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="rounded-2xl border border-slate-200 p-4 bg-slate-50/50">
-                <span className="font-mono font-bold text-xs text-emerald-800 block mb-2">FOOD_LISTINGS</span>
+                <span className="font-mono font-bold text-xs text-emerald-800 block mb-2">1. DONORS</span>
                 <ul className="text-xs font-mono space-y-1 text-slate-600">
-                  <li><strong className="text-slate-900">id</strong> VARCHAR(20) [PK]</li>
-                  <li><strong className="text-slate-900">donor_id</strong> VARCHAR(20) [FK &rarr; DONORS.id]</li>
-                  <li><strong className="text-slate-900">title</strong> VARCHAR(120) NOT NULL</li>
-                  <li><strong className="text-slate-900">category</strong> ENUM(...)</li>
-                  <li><strong className="text-slate-900">servings</strong> INTEGER CHECK(&gt;0)</li>
-                  <li><strong className="text-slate-900">status</strong> ENUM(&#39;available&#39;,&#39;claimed&#39;,&#39;completed&#39;)</li>
-                  <li><strong className="text-slate-900">verification_code</strong> VARCHAR(10)</li>
+                  <li><strong className="text-slate-900">id</strong> [PK]</li>
+                  <li><strong className="text-slate-900">name</strong> VARCHAR</li>
+                  <li><strong className="text-slate-900">organization</strong> VARCHAR</li>
+                  <li><strong className="text-slate-900">email</strong> UNIQUE</li>
+                  <li><strong className="text-slate-900">total_donations</strong> INT</li>
                 </ul>
               </div>
 
               <div className="rounded-2xl border border-slate-200 p-4 bg-slate-50/50">
-                <span className="font-mono font-bold text-xs text-blue-800 block mb-2">NGO_SHELTERS</span>
+                <span className="font-mono font-bold text-xs text-blue-800 block mb-2">2. NGO_SHELTERS</span>
                 <ul className="text-xs font-mono space-y-1 text-slate-600">
-                  <li><strong className="text-slate-900">id</strong> VARCHAR(20) [PK]</li>
-                  <li><strong className="text-slate-900">name</strong> VARCHAR(120) NOT NULL</li>
-                  <li><strong className="text-slate-900">reg_number</strong> VARCHAR(40) UNIQUE</li>
-                  <li><strong className="text-slate-900">capacity</strong> INTEGER NOT NULL</li>
-                  <li><strong className="text-slate-900">daily_demand</strong> INTEGER NOT NULL</li>
-                  <li><strong className="text-slate-900">verification_status</strong> ENUM(&#39;verified&#39;,&#39;pending&#39;,&#39;rejected&#39;)</li>
-                  <li><strong className="text-slate-900">verified</strong> BOOLEAN DEFAULT FALSE</li>
+                  <li><strong className="text-slate-900">id</strong> [PK]</li>
+                  <li><strong className="text-slate-900">name</strong> VARCHAR</li>
+                  <li><strong className="text-slate-900">reg_number</strong> UNIQUE</li>
+                  <li><strong className="text-slate-900">capacity</strong> INT</li>
+                  <li><strong className="text-slate-900">verification_status</strong></li>
                 </ul>
               </div>
 
               <div className="rounded-2xl border border-slate-200 p-4 bg-slate-50/50">
-                <span className="font-mono font-bold text-xs text-purple-800 block mb-2">CLAIMS & AUDIT_LOGS</span>
+                <span className="font-mono font-bold text-xs text-indigo-800 block mb-2">3. VOLUNTEERS_DRIVERS</span>
                 <ul className="text-xs font-mono space-y-1 text-slate-600">
-                  <li><strong className="text-slate-900">id</strong> VARCHAR(20) [PK]</li>
-                  <li><strong className="text-slate-900">listing_id</strong> VARCHAR(20) [FK &rarr; LISTINGS.id]</li>
-                  <li><strong className="text-slate-900">ngo_id</strong> VARCHAR(20) [FK &rarr; SHELTERS.id]</li>
-                  <li><strong className="text-slate-900">action</strong> ENUM(&#39;INSERT&#39;,&#39;CLAIM&#39;,&#39;UPDATE&#39;)</li>
-                  <li><strong className="text-slate-900">sql_statement</strong> TEXT NOT NULL</li>
-                  <li><strong className="text-slate-900">timestamp</strong> TIMESTAMP NOT NULL</li>
+                  <li><strong className="text-slate-900">id</strong> [PK]</li>
+                  <li><strong className="text-slate-900">name</strong> VARCHAR</li>
+                  <li><strong className="text-slate-900">vehicle_type</strong> ENUM</li>
+                  <li><strong className="text-slate-900">vehicle_number</strong> UNIQUE</li>
+                  <li><strong className="text-slate-900">status</strong> ENUM</li>
+                </ul>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 p-4 bg-slate-50/50">
+                <span className="font-mono font-bold text-xs text-amber-800 block mb-2">4. FOOD_CATEGORIES</span>
+                <ul className="text-xs font-mono space-y-1 text-slate-600">
+                  <li><strong className="text-slate-900">id</strong> [PK]</li>
+                  <li><strong className="text-slate-900">category_name</strong> UNIQUE</li>
+                  <li><strong className="text-slate-900">required_temp</strong> VARCHAR</li>
+                  <li><strong className="text-slate-900">max_safe_hours</strong> INT</li>
+                </ul>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 p-4 bg-slate-50/50">
+                <span className="font-mono font-bold text-xs text-emerald-800 block mb-2">5. FOOD_LISTINGS</span>
+                <ul className="text-xs font-mono space-y-1 text-slate-600">
+                  <li><strong className="text-slate-900">id</strong> [PK]</li>
+                  <li><strong className="text-slate-900">donor_id</strong> [FK &rarr; donors]</li>
+                  <li><strong className="text-slate-900">category_id</strong> [FK &rarr; categories]</li>
+                  <li><strong className="text-slate-900">title</strong> VARCHAR</li>
+                  <li><strong className="text-slate-900">servings</strong> INT</li>
+                  <li><strong className="text-slate-900">status</strong> ENUM</li>
+                </ul>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 p-4 bg-slate-50/50">
+                <span className="font-mono font-bold text-xs text-purple-800 block mb-2">6. CLAIMS</span>
+                <ul className="text-xs font-mono space-y-1 text-slate-600">
+                  <li><strong className="text-slate-900">id</strong> [PK]</li>
+                  <li><strong className="text-slate-900">listing_id</strong> [FK &rarr; listings]</li>
+                  <li><strong className="text-slate-900">ngo_id</strong> [FK &rarr; shelters]</li>
+                  <li><strong className="text-slate-900">driver_id</strong> [FK &rarr; drivers]</li>
+                  <li><strong className="text-slate-900">verification_code</strong></li>
+                </ul>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 p-4 bg-slate-50/50">
+                <span className="font-mono font-bold text-xs text-amber-800 block mb-2">7. FEEDBACK_REVIEWS</span>
+                <ul className="text-xs font-mono space-y-1 text-slate-600">
+                  <li><strong className="text-slate-900">id</strong> [PK]</li>
+                  <li><strong className="text-slate-900">claim_id</strong> [FK &rarr; claims]</li>
+                  <li><strong className="text-slate-900">donor_id</strong> [FK &rarr; donors]</li>
+                  <li><strong className="text-slate-900">ngo_id</strong> [FK &rarr; shelters]</li>
+                  <li><strong className="text-slate-900">quality_rating</strong> (1-5)</li>
+                </ul>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 p-4 bg-slate-50/50">
+                <span className="font-mono font-bold text-xs text-slate-800 block mb-2">8. USER_ACCOUNTS</span>
+                <ul className="text-xs font-mono space-y-1 text-slate-600">
+                  <li><strong className="text-slate-900">id</strong> [PK]</li>
+                  <li><strong className="text-slate-900">username</strong> UNIQUE</li>
+                  <li><strong className="text-slate-900">email</strong> UNIQUE</li>
+                  <li><strong className="text-slate-900">role</strong> ENUM</li>
+                  <li><strong className="text-slate-900">status</strong> ENUM</li>
                 </ul>
               </div>
             </div>

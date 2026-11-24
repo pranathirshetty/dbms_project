@@ -385,6 +385,7 @@ export const initialAuditLogs: AuditLog[] = [
 export const initialMetrics: DatabaseMetrics = {
   totalDonors: 148,
   totalShelters: 62,
+  totalDrivers: 5,
   totalListingsCount: 894,
   activeAvailableListings: 2,
   claimedInTransit: 2,

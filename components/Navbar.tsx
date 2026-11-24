@@ -77,7 +77,7 @@ export function Navbar({ onOpenDonateModal, onOpenLoginModal }: NavbarProps) {
                 Nourish<span className="text-emerald-600">Bridge</span>
               </span>
               <span className="text-[10px] font-bold text-slate-500 tracking-wider uppercase">
-                DBMS Food Redistribution
+                Food Redistribution
               </span>
             </div>
           </Link>
@@ -100,7 +100,9 @@ export function Navbar({ onOpenDonateModal, onOpenLoginModal }: NavbarProps) {
                 >
                   <Icon
                     className={`w-4 h-4 shrink-0 ${
-                      active ? "text-emerald-600" : "text-slate-400 group-hover:text-slate-600"
+                      active
+                        ? "text-emerald-600"
+                        : "text-slate-400 group-hover:text-slate-600"
                     }`}
                   />
                   <span>{item.name}</span>
@@ -148,7 +150,11 @@ export function Navbar({ onOpenDonateModal, onOpenLoginModal }: NavbarProps) {
               className="p-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100 focus:outline-hidden"
               aria-label="Toggle menu"
             >
-              {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {isMobileMenuOpen ? (
+                <X className="w-6 h-6" />
+              ) : (
+                <Menu className="w-6 h-6" />
+              )}
             </button>
           </div>
         </div>
@@ -177,7 +183,9 @@ export function Navbar({ onOpenDonateModal, onOpenLoginModal }: NavbarProps) {
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <Icon className={`w-5 h-5 ${active ? "text-emerald-600" : "text-slate-400"}`} />
+                    <Icon
+                      className={`w-5 h-5 ${active ? "text-emerald-600" : "text-slate-400"}`}
+                    />
                     <span>{item.name}</span>
                   </div>
                   {item.badge && (
