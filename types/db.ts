@@ -152,8 +152,8 @@ export interface AuditLog {
   id: string;
   timestamp: string;
   actor: string;
-  action: "INSERT" | "UPDATE" | "DELETE" | "CLAIM" | "DISPATCH" | "DELIVERY_CONFIRM";
-  tableName: "FOOD_LISTINGS" | "CLAIMS" | "DONOR_PROFILES" | "NGO_SHELTERS" | "SYSTEM_CONFIG" | "VOLUNTEERS_DRIVERS" | "FEEDBACK_REVIEWS" | "FOOD_CATEGORIES";
+  action: "INSERT" | "UPDATE" | "DELETE" | "CLAIM" | "DISPATCH" | "DELIVERY_CONFIRM" | "LOGIN" | "REVIEW" | string;
+  tableName: string;
   recordId: string;
   details: string;
   sqlStatement: string;

@@ -86,7 +86,7 @@ export default function DonorDashboardPage() {
 
   // KPI Calculations
   const totalMealsDonated =
-    donorListings.reduce((sum, item) => sum + item.servings, 0) + currentDonor.totalMealsServed;
+    donorListings.reduce((sum, item) => sum + item.servings, 0) + (currentDonor?.totalMealsServed || 0);
   const availableCount = donorListings.filter((l) => l.status === "available").length;
   const claimedCount = donorListings.filter((l) => l.status === "claimed" || l.status === "in_transit").length;
   const deliveredCount = donorListings.filter((l) => l.status === "completed").length;
@@ -167,16 +167,16 @@ export default function DonorDashboardPage() {
                   <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
                     Donor Console
                   </span>
-                  <span className="text-xs font-mono text-slate-400">Account: {currentDonor.id}</span>
+                  <span className="text-xs font-mono text-slate-400">Account: {currentDonor?.id || "DONOR-001"}</span>
                 </div>
                 <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                  {currentDonor.organization}
+                  {currentDonor?.organization || "Donor Kitchen Profile"}
                 </h1>
                 <p className="text-xs text-slate-500 flex items-center gap-1.5 mt-0.5">
                   <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                  <span>{currentDonor.address}, {currentDonor.city}</span>
+                  <span>{currentDonor?.address || "Bengaluru"}, {currentDonor?.city || "Bengaluru"}</span>
                   <span className="text-slate-300">•</span>
-                  <span>Category: {currentDonor.type}</span>
+                  <span>Category: {currentDonor?.type || "Restaurant"}</span>
                 </p>
               </div>
             </div>

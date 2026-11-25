@@ -127,12 +127,13 @@ export function DatabaseProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     refreshData();
     if (typeof window !== "undefined") {
+      const isLoggedOut = localStorage.getItem("nourishbridge_auth_logged_out");
       const saved = localStorage.getItem("nourishbridge_auth_user");
       if (saved) {
         try {
           setCurrentUser(JSON.parse(saved));
         } catch {}
-      } else {
+      } else if (!isLoggedOut) {
         // Default demo role is donor
         const defaultUser: AuthUser = {
           id: "USR-DEMO-DONOR",
@@ -143,6 +144,8 @@ export function DatabaseProvider({ children }: { children: React.ReactNode }) {
         };
         setCurrentUser(defaultUser);
         localStorage.setItem("nourishbridge_auth_user", JSON.stringify(defaultUser));
+      } else {
+        setCurrentUser(null);
       }
     }
   }, [refreshData]);
@@ -158,6 +161,7 @@ export function DatabaseProvider({ children }: { children: React.ReactNode }) {
       if (data.success && data.user) {
         setCurrentUser(data.user);
         if (typeof window !== "undefined") {
+          localStorage.removeItem("nourishbridge_auth_logged_out");
           localStorage.setItem("nourishbridge_auth_user", JSON.stringify(data.user));
         }
         refreshData();
@@ -180,6 +184,7 @@ export function DatabaseProvider({ children }: { children: React.ReactNode }) {
       if (data.success && data.user) {
         setCurrentUser(data.user);
         if (typeof window !== "undefined") {
+          localStorage.removeItem("nourishbridge_auth_logged_out");
           localStorage.setItem("nourishbridge_auth_user", JSON.stringify(data.user));
         }
         refreshData();
@@ -195,6 +200,7 @@ export function DatabaseProvider({ children }: { children: React.ReactNode }) {
     setCurrentUser(null);
     if (typeof window !== "undefined") {
       localStorage.removeItem("nourishbridge_auth_user");
+      localStorage.setItem("nourishbridge_auth_logged_out", "true");
     }
   };
 

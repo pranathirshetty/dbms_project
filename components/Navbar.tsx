@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useDatabase } from "@/context/DatabaseContext";
 import {
   Sprout,
@@ -22,6 +22,7 @@ import {
   Award,
   ChevronDown,
 } from "lucide-react";
+import { LoginModal } from "@/components/Modals";
 
 interface NavbarProps {
   onOpenDonateModal?: () => void;
@@ -30,8 +31,18 @@ interface NavbarProps {
 
 export function Navbar({ onOpenDonateModal, onOpenLoginModal }: NavbarProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isInternalLoginOpen, setIsInternalLoginOpen] = useState(false);
   const pathname = usePathname();
+  const router = useRouter();
   const { currentUser, logout } = useDatabase();
+
+  const handleOpenLogin = () => {
+    if (onOpenLoginModal) {
+      onOpenLoginModal();
+    } else {
+      setIsInternalLoginOpen(true);
+    }
+  };
 
   // Role-based navigation items
   interface NavItem {
@@ -124,7 +135,8 @@ export function Navbar({ onOpenDonateModal, onOpenLoginModal }: NavbarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs transition-all duration-200">
+    <>
+      <header className="sticky top-0 z-50 w-full bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs transition-all duration-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
           {/* Logo & Brand Identity */}
@@ -254,19 +266,22 @@ export function Navbar({ onOpenDonateModal, onOpenLoginModal }: NavbarProps) {
                   {currentUser.role === "admin" ? "ADMIN" : "RELIEF PARTNER"}: {currentUser.username}
                 </span>
                 <button
+                  type="button"
                   onClick={() => {
                     logout();
-                    if (onOpenLoginModal) onOpenLoginModal();
+                    router.push("/");
                   }}
-                  title="Switch / Logout"
-                  className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors"
+                  title="Logout"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-slate-600 hover:text-red-700 hover:bg-red-50 text-xs font-bold border border-slate-200 hover:border-red-200 transition-colors cursor-pointer"
                 >
-                  <LogOut className="w-4 h-4" />
+                  <LogOut className="w-3.5 h-3.5 text-slate-400 group-hover:text-red-600" />
+                  <span>Logout</span>
                 </button>
               </div>
             ) : (
               <button
-                onClick={onOpenLoginModal}
+                type="button"
+                onClick={handleOpenLogin}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer"
               >
                 <LogIn className="w-4 h-4 text-slate-500" />
@@ -372,9 +387,53 @@ export function Navbar({ onOpenDonateModal, onOpenLoginModal }: NavbarProps) {
                 <span>Post Surplus Food Listing</span>
               </Link>
             </div>
+
+            {currentUser && currentUser.role !== "donor" ? (
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-800">
+                  {currentUser.role === "admin" ? "ADMIN" : "RELIEF PARTNER"}: {currentUser.username}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    logout();
+                    setIsMobileMenuOpen(false);
+                    router.push("/");
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 text-xs font-bold hover:bg-red-100 flex items-center gap-1 cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Logout</span>
+                </button>
+              </div>
+            ) : (
+              <div className="pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    handleOpenLogin();
+                  }}
+                  className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200 cursor-pointer"
+                >
+                  <LogIn className="w-4 h-4 text-slate-500" />
+                  <span>NGO / Partner Login</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
-    </header>
+
+      </header>
+
+      {/* Self-contained Login Modal fallback when onOpenLoginModal is not supplied by parent page */}
+      {!onOpenLoginModal && (
+        <LoginModal
+          isOpen={isInternalLoginOpen}
+          onClose={() => setIsInternalLoginOpen(false)}
+        />
+      )}
+    </>
   );
 }

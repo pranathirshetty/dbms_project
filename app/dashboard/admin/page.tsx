@@ -31,6 +31,7 @@ import {
   Phone,
   Mail,
   ShieldAlert,
+  PlusCircle,
 } from "lucide-react";
 
 export default function AdminDashboardPage() {
@@ -49,7 +50,20 @@ export default function AdminDashboardPage() {
     executeSql,
     resetDatabase,
     updateNgoVerification,
+    refreshData,
   } = useDatabase();
+
+  // New Shelter Application State
+  const [isNewShelterModalOpen, setIsNewShelterModalOpen] = useState(false);
+  const [newShelterName, setNewShelterName] = useState("");
+  const [newShelterReg, setNewShelterReg] = useState("");
+  const [newShelterType, setNewShelterType] = useState("Community Kitchen");
+  const [newShelterCapacity, setNewShelterCapacity] = useState("150");
+  const [newShelterDemand, setNewShelterDemand] = useState("120");
+  const [newShelterContact, setNewShelterContact] = useState("");
+  const [newShelterPhone, setNewShelterPhone] = useState("");
+  const [newShelterAddress, setNewShelterAddress] = useState("");
+  const [isSubmittingShelter, setIsSubmittingShelter] = useState(false);
 
   // Strict route protection: Admin page ONLY accessible to Admin role
   useEffect(() => {
@@ -101,6 +115,51 @@ export default function AdminDashboardPage() {
     updateNgoVerification(shelter.id, "rejected");
     setAdminToast(`Application for "${shelter.name}" (${shelter.id}) was rejected. SQL UPDATE recorded.`);
     setTimeout(() => setAdminToast(null), 5000);
+  };
+
+  const handleCreateShelter = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newShelterName.trim() || !newShelterReg.trim() || !newShelterContact.trim() || !newShelterPhone.trim()) {
+      alert("Please fill in Organization Name, Registration Number, Contact Person, and Phone.");
+      return;
+    }
+    setIsSubmittingShelter(true);
+    try {
+      const res = await fetch("/api/shelters", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newShelterName.trim(),
+          registrationNumber: newShelterReg.trim(),
+          shelterType: newShelterType,
+          capacity: Number(newShelterCapacity) || 100,
+          dailyDemandMeals: Number(newShelterDemand) || 80,
+          contactPerson: newShelterContact.trim(),
+          phone: newShelterPhone.trim(),
+          address: newShelterAddress.trim() || "Bengaluru Area",
+          city: "Bengaluru",
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setAdminToast(`New shelter application "${newShelterName}" registered! SQL INSERT recorded in ngo_shelters & audit_logs.`);
+        setTimeout(() => setAdminToast(null), 6000);
+        setIsNewShelterModalOpen(false);
+        setNewShelterName("");
+        setNewShelterReg("");
+        setNewShelterContact("");
+        setNewShelterPhone("");
+        setNewShelterAddress("");
+        await refreshData();
+      } else {
+        alert(data.error || "Failed to register shelter");
+      }
+    } catch (err: any) {
+      console.error("Shelter registration error:", err);
+      alert(err.message || "Failed to register shelter");
+    } finally {
+      setIsSubmittingShelter(false);
+    }
   };
 
   const copyToClipboard = (text: string, id: string) => {
@@ -293,7 +352,7 @@ export default function AdminDashboardPage() {
         {activeTab === "verifications" && (
           <div className="space-y-6">
             <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs">
-              <div className="flex items-center justify-between mb-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                 <div>
                   <h3 className="font-extrabold text-slate-900 text-lg flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" />
@@ -303,6 +362,15 @@ export default function AdminDashboardPage() {
                     Review and verify NGO legal credentials before authorizing surplus food reservations.
                   </p>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => setIsNewShelterModalOpen(true)}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition shadow-xs self-start sm:self-center"
+                >
+                  <PlusCircle className="w-4 h-4" />
+                  <span>Register New Shelter Application</span>
+                </button>
               </div>
 
               {pendingShelters.length === 0 ? (
@@ -1015,6 +1083,182 @@ export default function AdminDashboardPage() {
                   <li><strong className="text-slate-900">status</strong> ENUM</li>
                 </ul>
               </div>
+
+              <div className="rounded-2xl border border-slate-200 p-4 bg-slate-50/50">
+                <span className="font-mono font-bold text-xs text-rose-800 block mb-2">9. AUDIT_LOGS</span>
+                <ul className="text-xs font-mono space-y-1 text-slate-600">
+                  <li><strong className="text-slate-900">id</strong> [PK]</li>
+                  <li><strong className="text-slate-900">timestamp</strong> TIMESTAMP</li>
+                  <li><strong className="text-slate-900">actor</strong> VARCHAR</li>
+                  <li><strong className="text-slate-900">action</strong> ENUM</li>
+                  <li><strong className="text-slate-900">table_name</strong> VARCHAR</li>
+                  <li><strong className="text-slate-900">record_id</strong> VARCHAR</li>
+                  <li><strong className="text-slate-900">sql_statement</strong> TEXT</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Modal: Register New Partner Shelter Application */}
+        {isNewShelterModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+            <div className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 relative animate-fade-in max-h-[90vh] overflow-y-auto">
+              <button
+                type="button"
+                onClick={() => setIsNewShelterModalOpen(false)}
+                className="absolute top-5 right-5 text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+
+              <div className="flex items-center gap-3 mb-5">
+                <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-700">
+                  <Building2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-slate-900 text-lg">Register New Partner Shelter</h3>
+                  <p className="text-xs text-slate-500">
+                    Submit a new shelter application. Saves into MySQL <code className="font-mono text-emerald-700">ngo_shelters</code> as Pending.
+                  </p>
+                </div>
+              </div>
+
+              <form onSubmit={handleCreateShelter} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Shelter / NGO Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Sneha Orphanage & Children's Home"
+                    value={newShelterName}
+                    onChange={(e) => setNewShelterName(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Registration Number *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. NGO-BLR-2025-0045"
+                      value={newShelterReg}
+                      onChange={(e) => setNewShelterReg(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Shelter Type
+                    </label>
+                    <select
+                      value={newShelterType}
+                      onChange={(e) => setNewShelterType(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-hidden focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 bg-white"
+                    >
+                      <option value="Community Kitchen">Community Kitchen</option>
+                      <option value="Orphanage">Orphanage</option>
+                      <option value="Homeless Shelter">Homeless Shelter</option>
+                      <option value="Elderly Care Home">Elderly Care Home</option>
+                      <option value="Youth Shelter">Youth Shelter</option>
+                      <option value="Women's Shelter">Women's Shelter</option>
+                      <option value="Day Center">Day Center</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Resident Capacity (People)
+                    </label>
+                    <input
+                      type="number"
+                      min="10"
+                      value={newShelterCapacity}
+                      onChange={(e) => setNewShelterCapacity(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-hidden focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Daily Meal Demand (Meals/day)
+                    </label>
+                    <input
+                      type="number"
+                      min="10"
+                      value={newShelterDemand}
+                      onChange={(e) => setNewShelterDemand(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-hidden focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Contact Person *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Sister Philomena / Ramesh"
+                      value={newShelterContact}
+                      onChange={(e) => setNewShelterContact(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Phone Number *
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      placeholder="+91 98765 43210"
+                      value={newShelterPhone}
+                      onChange={(e) => setNewShelterPhone(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Street Address & Location
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. #42 8th Main, Indiranagar, Bengaluru"
+                    value={newShelterAddress}
+                    onChange={(e) => setNewShelterAddress(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setIsNewShelterModalOpen(false)}
+                    className="px-4 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 font-bold text-xs transition"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSubmittingShelter}
+                    className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-xs flex items-center gap-2 disabled:opacity-50"
+                  >
+                    {isSubmittingShelter ? "Submitting..." : "Submit Shelter Application"}
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         )}

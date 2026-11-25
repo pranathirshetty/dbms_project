@@ -31,7 +31,7 @@ export async function GET() {
     const [counts] = await pool.query<RowDataPacket[]>(`
       SELECT 
         (SELECT COUNT(*) FROM donors) AS total_donors,
-        (SELECT COUNT(*) FROM ngos) AS total_ngos,
+        (SELECT COUNT(*) FROM shelters) AS total_ngos,
         (SELECT COUNT(*) FROM food_listings) AS total_listings,
         (SELECT COUNT(*) FROM claims) AS total_claims
     `);
