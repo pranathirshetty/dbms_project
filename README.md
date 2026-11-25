@@ -1,7 +1,7 @@
 # 🌱 NourishBridge: Food Donation & Redistribution DBMS
 
 > **Database Management Systems (DBMS) Mini-Project**  
-> A full-stack web application bridging surplus food from commercial kitchens, hotels, and households to local shelters and community relief centers in real time, backed by a normalized **MySQL 8.0** relational database.
+> A  web application bridging surplus food from commercial kitchens, hotels, and households to local shelters and community relief centers in real time, backed by a normalized **MySQL 8.0** relational database.
 
 ---
 
@@ -235,5 +235,3 @@ COMMIT;
 
 ---
 
-## 🛡️ License & Academic Integrity
-This project was developed for educational and demonstration purposes as part of a **Database Management Systems (DBMS)** academic curriculum.
