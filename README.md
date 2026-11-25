@@ -22,7 +22,7 @@ The platform enforces strict role isolation. Each user type sees **only** the na
 
 | User Type | Access Control | Dedicated Workspace & Navigation | Primary Actions |
 | :--- | :--- | :--- | :--- |
-| **🍽️ Food Donor** | **No Login Required** (Open public access) | **Home** • **Donate Food** | Post excess meals, set safe expiry window, specify storage temperature (`Hot`, `Refrigerated`, `Ambient`), view pickup OTP. |
+| **🍽️ Food Donor** | **No Login Required** (Open public access) | **Home** • **Donate Food** (`/dashboard/donor`) • **Resources ▾** (`/donor/partners`, `/donor/safety`, `/donor/impact`) | Post excess meals, inspect verified relief shelters in Bengaluru, follow FSSAI safety protocols, track carbon/meal diversion, and print Green Donor certificate. |
 | **🏢 Community Relief / NGO** | Authorized Partner Authentication | **Home** • **Community Food Relief** (`/dashboard/ngo`) | Dedicated relief landing page, reserve food batches, assign volunteer couriers, and verify delivery with security OTP. |
 | **🛡️ DBMS Admin** | System Administrator Authentication | **Home** • **Admin Console & DBMS** (`/dashboard/admin`) | Dedicated admin landing page, create/delete user accounts, verify NGO credentials, view live SQL audit trails, and run queries. |
 
@@ -58,9 +58,12 @@ dbms_project/
 │   │   └── users/           # POST & DELETE /api/users (Admin user management)
 │   ├── dashboard/
 │   │   ├── admin/           # Admin Console, User Accounts, SQL Runner
-│   │   ├── donor/           # Donor Portal (Post & track food donations)
+│   │   ├── donor/           # Donor Console & Food Listings History
 │   │   └── ngo/             # Community Food Relief (Browse & claim batches)
-│   ├── donations/           # Public surplus food feed
+│   ├── donor/
+│   │   ├── impact/          # Zero-Waste Impact & Printable Green Certificate
+│   │   ├── partners/        # Verified Relief Centers & Shelters Directory
+│   │   └── safety/          # FSSAI Food Safety, Temperature & Handover Protocol
 │   ├── privacy/             # Privacy & Food Safety Policy
 │   └── page.tsx             # Role-adaptive Home Landing Page
 ├── components/

@@ -10,6 +10,8 @@ import {
   UtensilsCrossed,
   Building2,
   ShoppingBag,
+  ShieldCheck,
+  Award,
 } from "lucide-react";
 
 export function Footer() {
@@ -44,7 +46,7 @@ export function Footer() {
             </div>
           </div>
 
-          {/* Quick Navigation Links */}
+          {/* Platform Links */}
           <div className="space-y-3">
             <h4 className="text-xs font-bold text-white uppercase tracking-wider">Platform Links</h4>
             <ul className="space-y-2 text-xs">
@@ -68,6 +70,37 @@ export function Footer() {
               </li>
               <li>
                 <Link href="/privacy" className="hover:text-emerald-400 transition-colors">Privacy Policy</Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Donor Services & Compliance */}
+          <div className="space-y-3">
+            <h4 className="text-xs font-bold text-white uppercase tracking-wider">Donor Services</h4>
+            <ul className="space-y-2 text-xs">
+              <li>
+                <Link href="/dashboard/donor" className="hover:text-emerald-400 transition-colors flex items-center gap-1.5">
+                  <UtensilsCrossed className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Post Surplus Food</span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/donor/partners" className="hover:text-emerald-400 transition-colors flex items-center gap-1.5">
+                  <Building2 className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Verified Relief Centers</span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/donor/safety" className="hover:text-emerald-400 transition-colors flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>FSSAI Safety Protocol</span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/donor/impact" className="hover:text-emerald-400 transition-colors flex items-center gap-1.5">
+                  <Award className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Impact & Certificate</span>
+                </Link>
               </li>
             </ul>
           </div>

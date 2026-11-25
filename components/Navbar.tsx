@@ -18,6 +18,9 @@ import {
   User,
   LogOut,
   LogIn,
+  ShieldCheck,
+  Award,
+  ChevronDown,
 } from "lucide-react";
 
 interface NavbarProps {
@@ -74,7 +77,7 @@ export function Navbar({ onOpenDonateModal, onOpenLoginModal }: NavbarProps) {
       ];
     }
 
-    // 3. REGULAR / DONOR (Default visitor): Sees ONLY Home and Donate Food
+    // 3. REGULAR / DONOR (Default visitor): Sees clean Home and Donate Food
     return [
       {
         name: "Home",
@@ -89,6 +92,27 @@ export function Navbar({ onOpenDonateModal, onOpenLoginModal }: NavbarProps) {
       },
     ];
   };
+
+  const donorResourceLinks = [
+    {
+      name: "Relief Partners",
+      desc: "Verified shelters & community kitchens",
+      href: "/donor/partners",
+      icon: Building2,
+    },
+    {
+      name: "Safety Guidelines",
+      desc: "FSSAI food quality & handover rules",
+      href: "/donor/safety",
+      icon: ShieldCheck,
+    },
+    {
+      name: "Impact Certificate",
+      desc: "Carbon saved & green donor award",
+      href: "/donor/impact",
+      icon: Award,
+    },
+  ];
 
   const navItems = getNavItems();
 
@@ -148,6 +172,50 @@ export function Navbar({ onOpenDonateModal, onOpenLoginModal }: NavbarProps) {
                 </Link>
               );
             })}
+
+            {/* Clean Dropdown for Donor Resources (Public / Donor only) */}
+            {(!currentUser || currentUser.role === "donor") && (
+              <div className="relative group">
+                <button
+                  type="button"
+                  className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    pathname.startsWith("/donor/")
+                      ? "bg-emerald-50 text-emerald-800 border border-emerald-200/80 shadow-xs"
+                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
+                  }`}
+                >
+                  <Sparkles className="w-4 h-4 text-emerald-600" />
+                  <span>Resources</span>
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:rotate-180 transition-transform duration-200" />
+                </button>
+
+                <div className="absolute top-full left-0 pt-2 w-64 hidden group-hover:block transition-all z-50">
+                  <div className="bg-white rounded-2xl shadow-xl border border-slate-200/90 p-2 space-y-1">
+                    {donorResourceLinks.map((subItem) => {
+                      const SubIcon = subItem.icon;
+                      const isSubActive = pathname === subItem.href;
+                      return (
+                        <Link
+                          key={subItem.name}
+                          href={subItem.href}
+                          className={`flex items-start gap-2.5 p-2 rounded-xl transition-colors ${
+                            isSubActive
+                              ? "bg-emerald-50 text-emerald-900 font-bold"
+                              : "hover:bg-slate-50 text-slate-700"
+                          }`}
+                        >
+                          <SubIcon className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                          <div>
+                            <span className="block text-xs font-bold text-slate-800">{subItem.name}</span>
+                            <span className="block text-[10px] text-slate-500 font-normal">{subItem.desc}</span>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
           </nav>
 
           {/* Right Action CTA & Auth Control */}
@@ -265,6 +333,34 @@ export function Navbar({ onOpenDonateModal, onOpenLoginModal }: NavbarProps) {
                 </Link>
               );
             })}
+
+            {/* Donor Resources on Mobile */}
+            {(!currentUser || currentUser.role === "donor") && (
+              <div className="pt-2 border-t border-slate-100 mt-2 space-y-1">
+                <p className="px-3 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                  Donor Resources
+                </p>
+                {donorResourceLinks.map((subItem) => {
+                  const SubIcon = subItem.icon;
+                  const isSubActive = pathname === subItem.href;
+                  return (
+                    <Link
+                      key={subItem.name}
+                      href={subItem.href}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className={`flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors ${
+                        isSubActive
+                          ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                          : "text-slate-700 hover:bg-slate-50"
+                      }`}
+                    >
+                      <SubIcon className={`w-4 h-4 ${isSubActive ? "text-emerald-600" : "text-slate-400"}`} />
+                      <span>{subItem.name}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
 
             <div className="pt-3 border-t border-slate-100 mt-2">
               <Link

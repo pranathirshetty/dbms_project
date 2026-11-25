@@ -24,6 +24,9 @@ import {
   X,
   Search,
   Check,
+  Award,
+  ArrowRight,
+  Sparkles,
 } from "lucide-react";
 
 export default function DonorDashboardPage() {
@@ -242,6 +245,85 @@ export default function DonorDashboardPage() {
             <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1">DELIVERED Batches</span>
             <p className="text-2xl sm:text-3xl font-black text-slate-800">{deliveredCount}</p>
             <p className="text-[11px] text-slate-500 mt-1">Completed handovers</p>
+          </div>
+        </div>
+
+        {/* Donor Services & Compliance Hub */}
+        <div className="mb-8">
+          <div className="flex items-center justify-between mb-3 px-1">
+            <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-emerald-600" />
+              <span>Donor Resources & Compliance Hub</span>
+            </h2>
+            <span className="text-xs text-slate-400 font-medium">Standards, impact tracking & certificates</span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* 1. Relief Partners */}
+            <Link
+              href="/donor/partners"
+              className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md hover:border-emerald-300 transition-all group flex flex-col justify-between"
+            >
+              <div>
+                <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+                  <Building2 className="w-5 h-5" />
+                </div>
+                <h3 className="text-sm font-bold text-slate-900 group-hover:text-emerald-700 transition-colors">
+                  Relief Partners
+                </h3>
+                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                  Explore verified shelters, community kitchens, and orphanages in Bengaluru.
+                </p>
+              </div>
+              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-blue-700">
+                <span>View Directory</span>
+                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+              </div>
+            </Link>
+
+            {/* 2. Safety Guidelines */}
+            <Link
+              href="/donor/safety"
+              className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md hover:border-emerald-300 transition-all group flex flex-col justify-between"
+            >
+              <div>
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <h3 className="text-sm font-bold text-slate-900 group-hover:text-emerald-700 transition-colors">
+                  Safety Guidelines
+                </h3>
+                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                  FSSAI temperature standards, packaging rules, and Good Samaritan legal protection.
+                </p>
+              </div>
+              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-emerald-700">
+                <span>Read Protocol</span>
+                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+              </div>
+            </Link>
+
+            {/* 3. Impact & Certificate */}
+            <Link
+              href="/donor/impact"
+              className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md hover:border-emerald-300 transition-all group flex flex-col justify-between"
+            >
+              <div>
+                <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+                  <Award className="w-5 h-5" />
+                </div>
+                <h3 className="text-sm font-bold text-slate-900 group-hover:text-emerald-700 transition-colors">
+                  Impact Certificate
+                </h3>
+                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                  Quantify carbon diverted and print your official Green Donor certificate.
+                </p>
+              </div>
+              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-amber-700">
+                <span>View Certificate</span>
+                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+              </div>
+            </Link>
           </div>
         </div>
 
