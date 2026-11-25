@@ -20,11 +20,11 @@ Millions of tons of edible food are wasted daily while vulnerable communities fa
 
 The platform enforces strict role isolation. Each user type sees **only** the navigation, actions, and landing page relevant to their function:
 
-| User Type | Access & Credentials | Dedicated Workspace & Navigation | Primary Actions |
+| User Type | Access Control | Dedicated Workspace & Navigation | Primary Actions |
 | :--- | :--- | :--- | :--- |
 | **🍽️ Food Donor** | **No Login Required** (Open public access) | **Home** • **Donate Food** | Post excess meals, set safe expiry window, specify storage temperature (`Hot`, `Refrigerated`, `Ambient`), view pickup OTP. |
-| **🏢 Community Relief / NGO** | Login with:<br>Username: `ngo`<br>Password: `ngo` | **Home** • **Community Food Relief** (`/dashboard/ngo`) | Dedicated relief landing page, reserve food batches, assign volunteer couriers, and verify delivery with security OTP. |
-| **🛡️ DBMS Admin** | Login with:<br>Username: `admin`<br>Password: `admin` | **Home** • **Admin Console & DBMS** (`/dashboard/admin`) | Dedicated admin landing page, create/delete user accounts, verify NGO credentials, view live SQL audit trails, and run queries. |
+| **🏢 Community Relief / NGO** | Authorized Partner Authentication | **Home** • **Community Food Relief** (`/dashboard/ngo`) | Dedicated relief landing page, reserve food batches, assign volunteer couriers, and verify delivery with security OTP. |
+| **🛡️ DBMS Admin** | System Administrator Authentication | **Home** • **Admin Console & DBMS** (`/dashboard/admin`) | Dedicated admin landing page, create/delete user accounts, verify NGO credentials, view live SQL audit trails, and run queries. |
 
 *Note: New partner accounts are provisioned and managed exclusively by the Administrator inside the Admin Console.*
 
