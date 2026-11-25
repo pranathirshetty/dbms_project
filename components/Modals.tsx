@@ -373,11 +373,11 @@ export function FindFoodModal({ isOpen, onClose }: FindFoodModalProps) {
             <button
               onClick={() => {
                 onClose();
-                router.push("/donations");
+                router.push("/dashboard/ngo");
               }}
               className="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 flex items-center gap-2"
             >
-              <span>Explore All in Full Catalog</span>
+              <span>Explore All in Community Food Relief</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -394,25 +394,45 @@ interface LoginModalProps {
 
 export function LoginModal({ isOpen, onClose }: LoginModalProps) {
   const router = useRouter();
-  const [role, setRole] = useState<"donor" | "ngo" | "admin">("donor");
-  const [loggedIn, setLoggedIn] = useState(false);
+  const { login } = useDatabase();
+  const [role, setRole] = useState<"ngo" | "admin">("ngo");
+  const [username, setUsername] = useState("ngo");
+  const [password, setPassword] = useState("ngo");
+  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleRoleSelect = (selectedRole: "ngo" | "admin") => {
+    setRole(selectedRole);
+    if (selectedRole === "ngo") {
+      setUsername("ngo");
+      setPassword("ngo");
+    } else {
+      setUsername("admin");
+      setPassword("admin");
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoggedIn(true);
-    setTimeout(() => {
-      setLoggedIn(false);
-      onClose();
-      if (role === "donor") {
-        router.push("/dashboard/donor");
-      } else if (role === "ngo") {
-        router.push("/dashboard/ngo");
-      } else {
-        router.push("/dashboard/admin");
-      }
-    }, 1000);
+    setError(null);
+    setIsLoading(true);
+
+    const res = await login(username, password);
+    setIsLoading(false);
+    if (res.success && res.user) {
+      setSuccessMsg(`Authenticated as ${res.user.role === "admin" ? "ADMIN" : "RELIEF PARTNER"}!`);
+      setTimeout(() => {
+        setSuccessMsg(null);
+        onClose();
+        if (res.user?.role === "admin") router.push("/dashboard/admin");
+        else router.push("/dashboard/ngo");
+      }, 700);
+    } else {
+      setError(res.error || "Invalid credentials. Only verified NGOs and Admins can sign in.");
+    }
   };
 
   return (
@@ -424,7 +444,10 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
             <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center">
               <ShieldCheck className="w-5 h-5" />
             </div>
-            <h3 className="text-base font-bold text-slate-900">Sign In to NourishBridge</h3>
+            <div>
+              <h3 className="text-base font-bold text-slate-900">Partner & Relief Login</h3>
+              <p className="text-[11px] text-slate-500">Authorized Shelters, NGOs & Admins only</p>
+            </div>
           </div>
           <button
             onClick={onClose}
@@ -436,45 +459,40 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
 
         {/* Modal Body */}
         <div className="p-6">
-          {loggedIn ? (
+          {successMsg ? (
             <div className="py-6 text-center space-y-3">
               <div className="w-12 h-12 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
-              <h4 className="text-lg font-bold text-slate-900">Authentication Verified</h4>
-              <p className="text-xs text-slate-500">Redirecting to your {role.toUpperCase()} workspace...</p>
+              <h4 className="text-lg font-bold text-slate-900">Verified</h4>
+              <p className="text-xs text-slate-500">{successMsg}</p>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
+              {error && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+                  {error}
+                </div>
+              )}
+
               {/* Role Selection Tabs */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-2">Select User Role</label>
-                <div className="grid grid-cols-3 gap-2 p-1 rounded-xl bg-slate-100 text-xs font-semibold">
+                <label className="block text-xs font-bold text-slate-700 mb-2">Login As</label>
+                <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 text-xs font-semibold">
                   <button
                     type="button"
-                    onClick={() => setRole("donor")}
-                    className={`py-2 rounded-lg transition-all ${
-                      role === "donor"
-                        ? "bg-white text-emerald-800 shadow-xs font-bold"
-                        : "text-slate-500 hover:text-slate-800"
-                    }`}
-                  >
-                    Food Donor
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setRole("ngo")}
+                    onClick={() => handleRoleSelect("ngo")}
                     className={`py-2 rounded-lg transition-all ${
                       role === "ngo"
                         ? "bg-white text-blue-800 shadow-xs font-bold"
                         : "text-slate-500 hover:text-slate-800"
                     }`}
                   >
-                    Shelter / NGO
+                    Community Relief / NGO
                   </button>
                   <button
                     type="button"
-                    onClick={() => setRole("admin")}
+                    onClick={() => handleRoleSelect("admin")}
                     className={`py-2 rounded-lg transition-all ${
                       role === "admin"
                         ? "bg-white text-purple-800 shadow-xs font-bold"
@@ -487,17 +505,13 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Email / Identifier</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Username</label>
                 <input
-                  type="email"
+                  type="text"
                   required
-                  defaultValue={
-                    role === "donor"
-                      ? "culinary@grandregal.org"
-                      : role === "ngo"
-                      ? "intake@ashakiranrelief.org"
-                      : "admin@nourishbridge.org"
-                  }
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="e.g. ngo or admin"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
@@ -507,7 +521,9 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
                 <input
                   type="password"
                   required
-                  defaultValue="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
@@ -515,15 +531,12 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="w-full py-3 px-6 rounded-xl bg-emerald-600 text-white font-bold text-xs shadow-md hover:bg-emerald-700 transition-all cursor-pointer"
+                  disabled={isLoading}
+                  className="w-full py-3 px-6 rounded-xl bg-emerald-600 text-white font-bold text-xs shadow-md hover:bg-emerald-700 transition-all cursor-pointer disabled:opacity-50"
                 >
-                  Authenticate & Launch Portal
+                  {isLoading ? "Verifying..." : "Access Portal"}
                 </button>
               </div>
-
-              <p className="text-center text-[11px] text-slate-400">
-                DBMS Demo Mode: Instantly logs into selected portal workspace.
-              </p>
             </form>
           )}
         </div>

@@ -22,7 +22,19 @@ import {
   initialMetrics,
 } from "@/lib/mockDatabase";
 
+export interface AuthUser {
+  id: string;
+  username: string;
+  email: string;
+  role: "donor" | "ngo" | "admin";
+  associatedEntityId?: string;
+}
+
 interface DatabaseContextType {
+  currentUser: AuthUser | null;
+  login: (username: string, password: string) => Promise<{ success: boolean; error?: string; user?: AuthUser }>;
+  signup: (data: { username: string; password: string; role: "donor" | "ngo"; email?: string; organizationName?: string }) => Promise<{ success: boolean; error?: string }>;
+  logout: () => void;
   listings: FoodListing[];
   claims: ClaimRecord[];
   donors: DonorProfile[];
@@ -59,6 +71,8 @@ interface DatabaseContextType {
   }) => Promise<{ success: boolean; error?: string }>;
   updateNgoVerification: (ngoId: string, status: "verified" | "rejected") => void;
   deleteListing: (id: string) => void;
+  createUserAccount: (account: { username: string; password: string; email?: string; role: string }) => Promise<{ success: boolean; error?: string }>;
+  deleteUserAccount: (id: string) => Promise<{ success: boolean; error?: string }>;
   executeSql: (query: string) => Promise<{
     success: boolean;
     columns: string[];
@@ -74,6 +88,7 @@ interface DatabaseContextType {
 const DatabaseContext = createContext<DatabaseContextType | undefined>(undefined);
 
 export function DatabaseProvider({ children }: { children: React.ReactNode }) {
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [listings, setListings] = useState<FoodListing[]>(initialListings);
   const [claims, setClaims] = useState<ClaimRecord[]>(initialClaims);
   const [donors, setDonors] = useState<DonorProfile[]>(initialDonors);
@@ -111,7 +126,111 @@ export function DatabaseProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     refreshData();
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("nourishbridge_auth_user");
+      if (saved) {
+        try {
+          setCurrentUser(JSON.parse(saved));
+        } catch {}
+      } else {
+        // Default demo role is donor
+        const defaultUser: AuthUser = {
+          id: "USR-DEMO-DONOR",
+          username: "donor",
+          email: "donor@nourishbridge.org",
+          role: "donor",
+          associatedEntityId: "DONOR-001",
+        };
+        setCurrentUser(defaultUser);
+        localStorage.setItem("nourishbridge_auth_user", JSON.stringify(defaultUser));
+      }
+    }
   }, [refreshData]);
+
+  const login = async (username: string, password: string) => {
+    try {
+      const res = await fetch("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "login", username, password }),
+      });
+      const data = await res.json();
+      if (data.success && data.user) {
+        setCurrentUser(data.user);
+        if (typeof window !== "undefined") {
+          localStorage.setItem("nourishbridge_auth_user", JSON.stringify(data.user));
+        }
+        refreshData();
+        return { success: true, user: data.user };
+      }
+      return { success: false, error: data.error || "Authentication failed" };
+    } catch (err: any) {
+      return { success: false, error: err.message };
+    }
+  };
+
+  const signup = async (regData: { username: string; password: string; role: "donor" | "ngo"; email?: string; organizationName?: string }) => {
+    try {
+      const res = await fetch("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "signup", ...regData }),
+      });
+      const data = await res.json();
+      if (data.success && data.user) {
+        setCurrentUser(data.user);
+        if (typeof window !== "undefined") {
+          localStorage.setItem("nourishbridge_auth_user", JSON.stringify(data.user));
+        }
+        refreshData();
+        return { success: true };
+      }
+      return { success: false, error: data.error || "Registration failed" };
+    } catch (err: any) {
+      return { success: false, error: err.message };
+    }
+  };
+
+  const logout = () => {
+    setCurrentUser(null);
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("nourishbridge_auth_user");
+    }
+  };
+
+  const createUserAccount = async (account: { username: string; password: string; email?: string; role: string }) => {
+    try {
+      const res = await fetch("/api/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(account),
+      });
+      const data = await res.json();
+      if (data.success) {
+        refreshData();
+        return { success: true };
+      }
+      return { success: false, error: data.error };
+    } catch (err: any) {
+      return { success: false, error: err.message };
+    }
+  };
+
+  const deleteUserAccount = async (id: string) => {
+    try {
+      const res = await fetch(`/api/users?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (data.success) {
+        refreshData();
+        return { success: true };
+      }
+      return { success: false, error: data.error };
+    } catch (err: any) {
+      return { success: false, error: err.message };
+    }
+  };
 
   const addListing = (data: Omit<FoodListing, "id" | "createdAt" | "status">): FoodListing => {
     const tempId = `FOOD-${Math.floor(820 + Math.random() * 8000)}`;
@@ -328,6 +447,12 @@ export function DatabaseProvider({ children }: { children: React.ReactNode }) {
   return (
     <DatabaseContext.Provider
       value={{
+        currentUser,
+        login,
+        signup,
+        logout,
+        createUserAccount,
+        deleteUserAccount,
         listings,
         claims,
         donors,

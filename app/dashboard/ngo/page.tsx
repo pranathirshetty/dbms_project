@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { useDatabase } from "@/context/DatabaseContext";
@@ -32,7 +33,15 @@ import {
 } from "lucide-react";
 
 export default function NgoDashboardPage() {
-  const { listings, claims, shelters, drivers, reviews, claimListing, updateClaimStatus, addReview } = useDatabase();
+  const router = useRouter();
+  const { currentUser, listings, claims, shelters, drivers, reviews, claimListing, updateClaimStatus, addReview } = useDatabase();
+
+  // If someone visits /dashboard/ngo without being logged in or as admin, show access warning or redirect
+  useEffect(() => {
+    if (currentUser && currentUser.role === "admin") {
+      router.push("/dashboard/admin");
+    }
+  }, [currentUser, router]);
 
   // Default to "ALL" so every claimed batch appears directly without switching shelters
   const [activeShelterId, setActiveShelterId] = useState<string>("ALL");
@@ -303,7 +312,7 @@ export default function NgoDashboardPage() {
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">
-                    Accredited Shelter Workspace
+                    Community Food Relief & Distribution Hub
                   </span>
                   <span className="text-xs font-mono text-slate-400">Reg: {currentShelter.registrationNumber}</span>
                 </div>
@@ -314,20 +323,20 @@ export default function NgoDashboardPage() {
                   <MapPin className="w-3.5 h-3.5 text-slate-400" />
                   <span>{currentShelter.address}, {currentShelter.city}</span>
                   <span className="text-slate-300">•</span>
-                  <span>Contact: {currentShelter.contactPerson} ({currentShelter.phone})</span>
+                  <span>Coordinator: {currentShelter.contactPerson} ({currentShelter.phone})</span>
                 </p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
               <div className="text-xs font-medium text-slate-500 flex items-center gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-200">
-                <span>Active Shelter:</span>
+                <span>Relief Center:</span>
                 <select
                   value={activeShelterId}
                   onChange={(e) => setActiveShelterId(e.target.value)}
                   className="bg-transparent font-bold text-slate-800 focus:outline-hidden cursor-pointer"
                 >
-                  <option value="ALL">🌐 All Shelters (Unified Dispatch View)</option>
+                  <option value="ALL">🌐 All Relief Centers (City-Wide Feed)</option>
                   {shelters
                     .filter((s) => s.verificationStatus === "verified" || s.verified)
                     .map((s) => (

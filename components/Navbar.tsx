@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useDatabase } from "@/context/DatabaseContext";
 import {
   Sprout,
   Menu,
@@ -14,6 +15,9 @@ import {
   Database,
   PlusCircle,
   Sparkles,
+  User,
+  LogOut,
+  LogIn,
 } from "lucide-react";
 
 interface NavbarProps {
@@ -24,37 +28,69 @@ interface NavbarProps {
 export function Navbar({ onOpenDonateModal, onOpenLoginModal }: NavbarProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const pathname = usePathname();
+  const { currentUser, logout } = useDatabase();
 
-  // Clear, direct navigation links across all pages
-  const navItems = [
-    {
-      name: "Home",
-      href: "/",
-      icon: Home,
-      exact: true,
-    },
-    {
-      name: "Food Catalog",
-      href: "/donations",
-      icon: ShoppingBag,
-      badge: "Live",
-    },
-    {
-      name: "Donor Portal",
-      href: "/dashboard/donor",
-      icon: UtensilsCrossed,
-    },
-    {
-      name: "Shelter Claims",
-      href: "/dashboard/ngo",
-      icon: Building2,
-    },
-    {
-      name: "Admin & SQL",
-      href: "/dashboard/admin",
-      icon: Database,
-    },
-  ];
+  // Role-based navigation items
+  interface NavItem {
+    name: string;
+    href: string;
+    icon: any;
+    exact?: boolean;
+    badge?: string;
+  }
+
+  const getNavItems = (): NavItem[] => {
+    // 1. ADMIN USER: Sees ONLY Admin console and Home
+    if (currentUser?.role === "admin") {
+      return [
+        {
+          name: "Home",
+          href: "/",
+          icon: Home,
+          exact: true,
+        },
+        {
+          name: "Admin Console & DBMS",
+          href: "/dashboard/admin",
+          icon: Database,
+        },
+      ];
+    }
+
+    // 2. NGO / RELIEF PARTNER USER: Sees Community Food Relief (Browse & Claim surplus)
+    if (currentUser?.role === "ngo") {
+      return [
+        {
+          name: "Home",
+          href: "/",
+          icon: Home,
+          exact: true,
+        },
+        {
+          name: "Community Food Relief",
+          href: "/dashboard/ngo",
+          icon: Building2,
+        },
+      ];
+    }
+
+    // 3. REGULAR / DONOR (Default visitor): Sees ONLY Home and Donate Food
+    return [
+      {
+        name: "Home",
+        href: "/",
+        icon: Home,
+        exact: true,
+      },
+      {
+        name: "Donate Food",
+        href: "/dashboard/donor",
+        icon: UtensilsCrossed,
+      },
+    ];
+  };
+
+  const navItems = getNavItems();
 
   const isLinkActive = (item: (typeof navItems)[0]) => {
     if (item.exact) {
@@ -92,18 +128,16 @@ export function Navbar({ onOpenDonateModal, onOpenLoginModal }: NavbarProps) {
                 <Link
                   key={item.name}
                   href={item.href}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
-                    active
-                      ? "bg-emerald-50 text-emerald-800 border border-emerald-200/80 shadow-xs"
-                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
-                  }`}
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${active
+                    ? "bg-emerald-50 text-emerald-800 border border-emerald-200/80 shadow-xs"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
+                    }`}
                 >
                   <Icon
-                    className={`w-4 h-4 shrink-0 ${
-                      active
-                        ? "text-emerald-600"
-                        : "text-slate-400 group-hover:text-slate-600"
-                    }`}
+                    className={`w-4 h-4 shrink-0 ${active
+                      ? "text-emerald-600"
+                      : "text-slate-400 group-hover:text-slate-600"
+                      }`}
                   />
                   <span>{item.name}</span>
                   {item.badge && (
@@ -116,24 +150,60 @@ export function Navbar({ onOpenDonateModal, onOpenLoginModal }: NavbarProps) {
             })}
           </nav>
 
-          {/* Right Action CTA */}
+          {/* Right Action CTA & Auth Control */}
           <div className="hidden sm:flex items-center gap-3 shrink-0">
-            {onOpenDonateModal ? (
-              <button
-                onClick={onOpenDonateModal}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-md shadow-emerald-600/25 hover:bg-emerald-700 hover:shadow-lg active:scale-95 transition-all cursor-pointer"
-              >
-                <PlusCircle className="w-4 h-4" />
-                <span>Post Surplus Food</span>
-              </button>
+            {/* Show "Post Surplus Food" ONLY for non-admin visitors */}
+            {currentUser?.role !== "admin" && (
+              onOpenDonateModal ? (
+                <button
+                  onClick={onOpenDonateModal}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-md shadow-emerald-600/25 hover:bg-emerald-700 hover:shadow-lg active:scale-95 transition-all cursor-pointer"
+                >
+                  <PlusCircle className="w-4 h-4" />
+                  <span>Post Surplus Food</span>
+                </button>
+              ) : (
+                <Link
+                  href="/dashboard/donor"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-md shadow-emerald-600/25 hover:bg-emerald-700 hover:shadow-lg active:scale-95 transition-all"
+                >
+                  <PlusCircle className="w-4 h-4" />
+                  <span>Post Surplus Food</span>
+                </Link>
+              )
+            )}
+
+            {/* Auth Indicator / NGO Access */}
+            {currentUser && currentUser.role !== "donor" ? (
+              <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
+                <span
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                    currentUser.role === "admin"
+                      ? "bg-purple-50 text-purple-700 border-purple-200"
+                      : "bg-blue-50 text-blue-700 border-blue-200"
+                  }`}
+                >
+                  {currentUser.role === "admin" ? "ADMIN" : "RELIEF PARTNER"}: {currentUser.username}
+                </span>
+                <button
+                  onClick={() => {
+                    logout();
+                    if (onOpenLoginModal) onOpenLoginModal();
+                  }}
+                  title="Switch / Logout"
+                  className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </div>
             ) : (
-              <Link
-                href="/dashboard/donor"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-md shadow-emerald-600/25 hover:bg-emerald-700 hover:shadow-lg active:scale-95 transition-all"
+              <button
+                onClick={onOpenLoginModal}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer"
               >
-                <PlusCircle className="w-4 h-4" />
-                <span>Post Surplus Food</span>
-              </Link>
+                <LogIn className="w-4 h-4 text-slate-500" />
+                <span>NGO / Partner Login</span>
+              </button>
             )}
           </div>
 
@@ -176,11 +246,10 @@ export function Navbar({ onOpenDonateModal, onOpenLoginModal }: NavbarProps) {
                   key={item.name}
                   href={item.href}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors ${
-                    active
-                      ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                      : "text-slate-700 hover:bg-slate-50"
-                  }`}
+                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors ${active
+                    ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                    : "text-slate-700 hover:bg-slate-50"
+                    }`}
                 >
                   <div className="flex items-center gap-3">
                     <Icon

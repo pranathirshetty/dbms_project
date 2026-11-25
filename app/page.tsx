@@ -10,11 +10,19 @@ import { CallToAction } from "@/components/CallToAction";
 import { Contact } from "@/components/Contact";
 import { Footer } from "@/components/Footer";
 import { DonateModal, FindFoodModal, LoginModal } from "@/components/Modals";
+import { NgoLandingView } from "@/components/NgoLandingView";
+import { AdminLandingView } from "@/components/AdminLandingView";
+import { useDatabase } from "@/context/DatabaseContext";
 
 export default function Home() {
+  const { currentUser } = useDatabase();
   const [isDonateModalOpen, setIsDonateModalOpen] = useState(false);
   const [isFindFoodModalOpen, setIsFindFoodModalOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+
+  // Role check
+  const isNgoRole = currentUser?.role === "ngo";
+  const isAdminRole = currentUser?.role === "admin";
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAFCFA]">
@@ -26,31 +34,43 @@ export default function Home() {
 
       {/* Main Content Area */}
       <main className="flex-1">
-        {/* Hero Section */}
-        <Hero
-          onOpenDonateModal={() => setIsDonateModalOpen(true)}
-          onOpenFindFoodModal={() => setIsFindFoodModalOpen(true)}
-        />
+        {isAdminRole ? (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <AdminLandingView />
+          </div>
+        ) : isNgoRole ? (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <NgoLandingView />
+          </div>
+        ) : (
+          <>
+            {/* Donor / Public Hero Section */}
+            <Hero
+              onOpenDonateModal={() => setIsDonateModalOpen(true)}
+              onOpenFindFoodModal={() => setIsFindFoodModalOpen(true)}
+            />
 
-        {/* About Section */}
-        <About />
+            {/* About Section */}
+            <About />
 
-        {/* How It Works Section (3 steps) */}
-        <HowItWorks
-          onOpenDonateModal={() => setIsDonateModalOpen(true)}
-        />
+            {/* How It Works Section (3 steps) */}
+            <HowItWorks
+              onOpenDonateModal={() => setIsDonateModalOpen(true)}
+            />
 
-        {/* Impact Section (No fake counters/data, strictly mission-driven) */}
-        <Impact />
+            {/* Impact Section */}
+            <Impact />
 
-        {/* Call to Action Section */}
-        <CallToAction
-          onOpenDonateModal={() => setIsDonateModalOpen(true)}
-          onOpenFindFoodModal={() => setIsFindFoodModalOpen(true)}
-        />
+            {/* Call to Action Section */}
+            <CallToAction
+              onOpenDonateModal={() => setIsDonateModalOpen(true)}
+              onOpenFindFoodModal={() => setIsFindFoodModalOpen(true)}
+            />
 
-        {/* Contact Section */}
-        <Contact />
+            {/* Contact Section */}
+            <Contact />
+          </>
+        )}
       </main>
 
       {/* Footer */}

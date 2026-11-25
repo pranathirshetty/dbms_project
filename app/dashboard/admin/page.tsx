@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { useDatabase } from "@/context/DatabaseContext";
@@ -11,52 +12,62 @@ import {
   Terminal,
   ShieldCheck,
   Activity,
-  Server,
   Layers,
   Play,
   RotateCcw,
   Copy,
   Check,
   Filter,
-  FileCode,
   Table,
-  Cpu,
   Clock,
   Sparkles,
-  Users,
-  UtensilsCrossed,
   Truck,
   Building2,
-  AlertTriangle,
-  ChevronRight,
   UserCheck,
-  UserX,
   CheckCircle2,
-  XCircle,
-  HelpCircle,
   X,
   Star,
   MapPin,
   Phone,
   Mail,
+  ShieldAlert,
 } from "lucide-react";
 
 export default function AdminDashboardPage() {
+  const router = useRouter();
   const {
+    currentUser,
     shelters,
     drivers,
     reviews,
     categories,
+    userAccounts,
     auditLogs,
     metrics,
+    createUserAccount,
+    deleteUserAccount,
     executeSql,
     resetDatabase,
     updateNgoVerification,
   } = useDatabase();
 
+  // Strict route protection: Admin page ONLY accessible to Admin role
+  useEffect(() => {
+    if (currentUser && currentUser.role !== "admin") {
+      router.push(currentUser.role === "ngo" ? "/dashboard/ngo" : "/");
+    }
+  }, [currentUser, router]);
+
   const [activeTab, setActiveTab] = useState<
-    "verifications" | "drivers" | "reviews" | "sql_logs" | "sql_console" | "schema"
+    "verifications" | "users" | "drivers" | "reviews" | "sql_logs" | "sql_console" | "schema"
   >("verifications");
+
+  // New User Form State
+  const [newUsername, setNewUsername] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [newUserRole, setNewUserRole] = useState("ngo");
+  const [newUserEmail, setNewUserEmail] = useState("");
+  const [userActionMsg, setUserActionMsg] = useState<string | null>(null);
   const [copiedLogId, setCopiedLogId] = useState<string | null>(null);
   const [actionFilter, setActionFilter] = useState<string>("ALL");
   const [adminToast, setAdminToast] = useState<string | null>(null);
@@ -79,8 +90,6 @@ export default function AdminDashboardPage() {
   const verifiedShelters = shelters.filter(
     (s) => s.verificationStatus === "verified" || (s.verified && s.verificationStatus !== "rejected")
   );
-
-  const rejectedShelters = shelters.filter((s) => s.verificationStatus === "rejected");
 
   const handleApprove = (shelter: NGOProfile) => {
     updateNgoVerification(shelter.id, "verified");
@@ -112,171 +121,195 @@ export default function AdminDashboardPage() {
   });
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
+    <div className="min-h-screen bg-[#FAFCFA] flex flex-col font-sans">
       <Navbar />
 
       {/* Floating Notification Toast */}
       {adminToast && (
-        <div className="fixed top-20 right-6 z-50 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-3 animate-fade-in text-xs">
+        <div className="fixed top-24 right-6 z-50 bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-3 animate-fade-in text-xs">
           <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-          <span>{adminToast}</span>
+          <span className="font-medium">{adminToast}</span>
           <button onClick={() => setAdminToast(null)} className="text-slate-400 hover:text-white ml-2">
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
-      <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
-        {/* Top Header Card */}
-        <div className="bg-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl border border-slate-800 mb-8 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-emerald-600/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 shadow-inner">
-                <Database className="w-7 h-7" />
+      <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10">
+        {/* Top Hero Section matching rest of the website */}
+        <div className="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200/80 shadow-xs mb-8 relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
+          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="flex items-start gap-4 sm:gap-5">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 flex items-center justify-center text-white shrink-0 shadow-md shadow-emerald-600/20">
+                <Database className="w-7 h-7 text-emerald-100" />
               </div>
               <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-xs font-bold text-emerald-400 bg-emerald-950 px-2.5 py-0.5 rounded-full border border-emerald-800">
-                    DBMS Oversight Console
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200/80">
+                    DBMS Oversight & Administration
                   </span>
-                  <span className="text-xs font-mono text-slate-400">MySQL Relational 3NF (8 Tables)</span>
+                  <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">
+                    MySQL 8.0 Live
+                  </span>
                 </div>
-                <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                  System Administration & SQL Audit Engine
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                  System Administration Console
                 </h1>
-                <p className="text-xs text-slate-400 flex items-center gap-2 mt-0.5">
-                  <Activity className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>DBMS Engine: MySQL 8.0 (Live)</span>
-                  <span className="text-slate-600">•</span>
-                  <span>{pendingShelters.length} Pending Partner Verification(s)</span>
-                  <span className="text-slate-600">•</span>
-                  <span>{drivers.length} Delivery Couriers</span>
+                <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-2xl leading-relaxed">
+                  Manage NGO verifications, track volunteer fleets, monitor SQL transaction audit trails, and execute direct DBMS queries.
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 self-start lg:self-center">
               <button
                 onClick={() => {
                   if (confirm("Reset DBMS tables and partner records to initial seed dataset?")) {
                     resetDatabase();
                   }
                 }}
-                className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs font-bold transition-colors flex items-center gap-1.5 border border-slate-700"
+                className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all flex items-center gap-2 border border-slate-200 shadow-xs hover:border-slate-300"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
+                <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
                 <span>Reset Database</span>
               </button>
             </div>
           </div>
+
+          {/* Quick Metrics Cards */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-8 pt-8 border-t border-slate-100">
+            <div className="bg-slate-50/80 rounded-2xl p-4 border border-slate-100">
+              <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Pending Shelters</div>
+              <div className="text-2xl font-black text-amber-600 mt-1">{pendingShelters.length}</div>
+              <div className="text-[11px] text-slate-400 mt-0.5">Awaiting verification</div>
+            </div>
+            <div className="bg-slate-50/80 rounded-2xl p-4 border border-slate-100">
+              <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Active Partners</div>
+              <div className="text-2xl font-black text-emerald-700 mt-1">{verifiedShelters.length}</div>
+              <div className="text-[11px] text-slate-400 mt-0.5">Verified shelters & NGOs</div>
+            </div>
+            <div className="bg-slate-50/80 rounded-2xl p-4 border border-slate-100">
+              <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Volunteer Drivers</div>
+              <div className="text-2xl font-black text-slate-900 mt-1">{drivers.length}</div>
+              <div className="text-[11px] text-slate-400 mt-0.5">Active delivery fleet</div>
+            </div>
+            <div className="bg-slate-50/80 rounded-2xl p-4 border border-slate-100">
+              <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Audit Logs</div>
+              <div className="text-2xl font-black text-slate-900 mt-1">{auditLogs.length}</div>
+              <div className="text-[11px] text-slate-400 mt-0.5">Recorded SQL actions</div>
+            </div>
+          </div>
         </div>
 
-        {/* Primary Tab Switcher */}
-        <div className="flex items-center gap-2 border-b border-slate-200 mb-6 pb-1 text-xs font-bold overflow-x-auto">
-          {/* TAB 1: Partner Verifications */}
+        {/* Tab Switcher Styled to match Donor / Shelter Portals */}
+        <div className="flex items-center gap-1.5 p-1.5 bg-slate-200/60 rounded-2xl border border-slate-200 mb-8 overflow-x-auto text-xs font-bold scrollbar-none">
           <button
             onClick={() => setActiveTab("verifications")}
             className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shrink-0 ${
               activeTab === "verifications"
-                ? "bg-emerald-700 text-white shadow-xs"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                ? "bg-white text-emerald-800 shadow-xs border border-emerald-200/80"
+                : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
             }`}
           >
-            <UserCheck className="w-4 h-4" />
-            <span>Partner Verifications ({pendingShelters.length})</span>
+            <UserCheck className="w-4 h-4 text-emerald-600" />
+            <span>Shelter Verifications ({pendingShelters.length})</span>
           </button>
 
-          {/* TAB 2: Volunteers & Fleet */}
+          <button
+            onClick={() => setActiveTab("users")}
+            className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shrink-0 ${
+              activeTab === "users"
+                ? "bg-white text-emerald-800 shadow-xs border border-emerald-200/80"
+                : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
+            }`}
+          >
+            <ShieldCheck className="w-4 h-4 text-emerald-600" />
+            <span>User Accounts & Roles ({userAccounts.length})</span>
+          </button>
+
           <button
             onClick={() => setActiveTab("drivers")}
             className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shrink-0 ${
               activeTab === "drivers"
-                ? "bg-indigo-700 text-white shadow-xs"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                ? "bg-white text-emerald-800 shadow-xs border border-emerald-200/80"
+                : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
             }`}
           >
-            <Truck className="w-4 h-4" />
-            <span>Volunteers & Fleet ({drivers.length})</span>
+            <Truck className="w-4 h-4 text-indigo-600" />
+            <span>Fleet Logistics ({drivers.length})</span>
           </button>
 
-          {/* TAB 3: Quality Reviews */}
           <button
             onClick={() => setActiveTab("reviews")}
             className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shrink-0 ${
               activeTab === "reviews"
-                ? "bg-amber-600 text-white shadow-xs"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                ? "bg-white text-emerald-800 shadow-xs border border-emerald-200/80"
+                : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
             }`}
           >
-            <Star className="w-4 h-4" />
+            <Star className="w-4 h-4 text-amber-500" />
             <span>Quality Reviews ({reviews.length})</span>
           </button>
 
-          {/* TAB 4: SQL Execution Logs */}
           <button
             onClick={() => setActiveTab("sql_logs")}
             className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shrink-0 ${
               activeTab === "sql_logs"
-                ? "bg-purple-700 text-white shadow-xs"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                ? "bg-white text-emerald-800 shadow-xs border border-emerald-200/80"
+                : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
             }`}
           >
-            <Clock className="w-4 h-4" />
+            <Clock className="w-4 h-4 text-purple-600" />
             <span>SQL Audit Logs ({auditLogs.length})</span>
           </button>
 
-          {/* TAB 5: Interactive SQL Terminal */}
           <button
             onClick={() => setActiveTab("sql_console")}
             className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shrink-0 ${
               activeTab === "sql_console"
-                ? "bg-slate-900 text-white shadow-xs"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                ? "bg-white text-emerald-800 shadow-xs border border-emerald-200/80"
+                : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
             }`}
           >
-            <Terminal className="w-4 h-4" />
+            <Terminal className="w-4 h-4 text-emerald-600" />
             <span>SQL Query Runner</span>
           </button>
 
-          {/* TAB 6: Relational Schema & ER */}
           <button
             onClick={() => setActiveTab("schema")}
             className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shrink-0 ${
               activeTab === "schema"
-                ? "bg-blue-700 text-white shadow-xs"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                ? "bg-white text-emerald-800 shadow-xs border border-emerald-200/80"
+                : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
             }`}
           >
-            <Layers className="w-4 h-4" />
-            <span>Relational Schema (8 Tables)</span>
+            <Layers className="w-4 h-4 text-blue-600" />
+            <span>Schema Reference</span>
           </button>
         </div>
 
-        {/* ============================================================== */}
-        {/* TAB 1: PARTNER VERIFICATIONS                                   */}
-        {/* ============================================================== */}
+        {/* TAB 1: PARTNER VERIFICATIONS */}
         {activeTab === "verifications" && (
           <div className="space-y-6">
-            {/* Pending Applicants */}
-            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs">
-              <div className="flex items-center justify-between mb-4">
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs">
+              <div className="flex items-center justify-between mb-6">
                 <div>
-                  <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
+                  <h3 className="font-extrabold text-slate-900 text-lg flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" />
                     Pending Partner Shelter Applications ({pendingShelters.length})
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     Review and verify NGO legal credentials before authorizing surplus food reservations.
                   </p>
                 </div>
               </div>
 
               {pendingShelters.length === 0 ? (
-                <div className="text-center py-10 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-                  <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
+                <div className="text-center py-12 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                  <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto mb-2" />
                   <p className="text-xs font-bold text-slate-700">No pending verification requests</p>
-                  <p className="text-[11px] text-slate-400">All registered NGO shelters have been reviewed.</p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">All registered NGO shelters have been reviewed and approved.</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -286,49 +319,38 @@ export default function AdminDashboardPage() {
                       className="p-5 rounded-2xl border border-amber-200 bg-amber-50/40 hover:bg-amber-50/80 transition-all flex flex-col justify-between"
                     >
                       <div>
-                        <div className="flex items-start justify-between gap-3 mb-2">
+                        <div className="flex items-start justify-between gap-3 mb-3">
                           <div>
                             <span className="text-[10px] font-mono font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md">
                               {shelter.id}
                             </span>
                             <h4 className="font-bold text-slate-900 text-sm mt-1">{shelter.name}</h4>
                           </div>
-                          <span className="text-[11px] font-bold text-amber-700 bg-amber-100/80 px-2.5 py-0.5 rounded-full">
+                          <span className="text-[11px] font-bold text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-full border border-amber-200">
                             Pending Review
                           </span>
                         </div>
 
-                        <div className="space-y-1 text-xs text-slate-600 mb-4">
-                          <p>
-                            <strong className="text-slate-800">Reg #:</strong> {shelter.registrationNumber}
-                          </p>
-                          <p>
-                            <strong className="text-slate-800">Type:</strong> {shelter.shelterType} •{" "}
-                            <strong className="text-slate-800">Capacity:</strong> {shelter.capacity} inmates
-                          </p>
-                          <p>
-                            <strong className="text-slate-800">Demand:</strong> {shelter.dailyDemandMeals} meals/day
-                          </p>
-                          <p>
-                            <strong className="text-slate-800">Contact:</strong> {shelter.contactPerson} ({shelter.phone})
-                          </p>
-                          <p>
-                            <strong className="text-slate-800">Address:</strong> {shelter.address}, {shelter.city}
-                          </p>
+                        <div className="space-y-1.5 text-xs text-slate-600 mb-4 bg-white/80 p-3 rounded-xl border border-amber-100">
+                          <p><strong className="text-slate-800">Reg #:</strong> {shelter.registrationNumber}</p>
+                          <p><strong className="text-slate-800">Type:</strong> {shelter.shelterType} • <strong className="text-slate-800">Capacity:</strong> {shelter.capacity} people</p>
+                          <p><strong className="text-slate-800">Demand:</strong> {shelter.dailyDemandMeals} meals/day</p>
+                          <p><strong className="text-slate-800">Contact:</strong> {shelter.contactPerson} ({shelter.phone})</p>
+                          <p><strong className="text-slate-800">Address:</strong> {shelter.address}, {shelter.city}</p>
                         </div>
                       </div>
 
                       <div className="flex items-center gap-2 pt-3 border-t border-amber-200/60">
                         <button
                           onClick={() => handleApprove(shelter)}
-                          className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition-colors flex items-center justify-center gap-1.5"
+                          className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-colors flex items-center justify-center gap-1.5 shadow-xs"
                         >
                           <Check className="w-3.5 h-3.5" />
                           <span>Approve & Verify</span>
                         </button>
                         <button
                           onClick={() => handleReject(shelter)}
-                          className="px-4 py-2 rounded-xl bg-red-100 hover:bg-red-200 text-red-700 font-bold text-xs transition-colors flex items-center justify-center gap-1"
+                          className="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition-colors flex items-center justify-center gap-1 border border-rose-200"
                         >
                           <X className="w-3.5 h-3.5" />
                           <span>Reject</span>
@@ -341,39 +363,37 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* Verified Shelters Table */}
-            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs">
-              <h3 className="font-bold text-slate-900 text-base mb-3 flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs">
+              <h3 className="font-extrabold text-slate-900 text-base mb-4 flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-emerald-600" />
                 Active Verified Partners ({verifiedShelters.length})
               </h3>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto border border-slate-100 rounded-2xl">
                 <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-slate-200 text-slate-500 font-mono">
-                      <th className="py-2.5 px-3">Shelter ID</th>
-                      <th className="py-2.5 px-3">Organization Name</th>
-                      <th className="py-2.5 px-3">Type</th>
-                      <th className="py-2.5 px-3">Capacity</th>
-                      <th className="py-2.5 px-3">Daily Meals</th>
-                      <th className="py-2.5 px-3">Total Received</th>
-                      <th className="py-2.5 px-3">Contact Person</th>
-                      <th className="py-2.5 px-3">Status</th>
+                  <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider text-[10px]">
+                    <tr className="border-b border-slate-200">
+                      <th className="py-3 px-4">Shelter ID</th>
+                      <th className="py-3 px-4">Organization Name</th>
+                      <th className="py-3 px-4">Type</th>
+                      <th className="py-3 px-4">Capacity</th>
+                      <th className="py-3 px-4">Daily Meals</th>
+                      <th className="py-3 px-4">Total Received</th>
+                      <th className="py-3 px-4">Contact</th>
+                      <th className="py-3 px-4">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {verifiedShelters.map((s) => (
-                      <tr key={s.id} className="hover:bg-slate-50">
-                        <td className="py-2.5 px-3 font-mono font-bold text-emerald-800">{s.id}</td>
-                        <td className="py-2.5 px-3 font-bold text-slate-800">{s.name}</td>
-                        <td className="py-2.5 px-3 text-slate-600">{s.shelterType}</td>
-                        <td className="py-2.5 px-3 text-slate-600">{s.capacity}</td>
-                        <td className="py-2.5 px-3 text-slate-600">{s.dailyDemandMeals}</td>
-                        <td className="py-2.5 px-3 font-bold text-emerald-700">{s.totalMealsReceived}</td>
-                        <td className="py-2.5 px-3 text-slate-600">
-                          {s.contactPerson} ({s.phone})
-                        </td>
-                        <td className="py-2.5 px-3">
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
+                      <tr key={s.id} className="hover:bg-slate-50/70 transition-colors">
+                        <td className="py-3 px-4 font-mono font-bold text-emerald-800">{s.id}</td>
+                        <td className="py-3 px-4 font-bold text-slate-800">{s.name}</td>
+                        <td className="py-3 px-4 text-slate-600">{s.shelterType}</td>
+                        <td className="py-3 px-4 text-slate-600">{s.capacity}</td>
+                        <td className="py-3 px-4 text-slate-600">{s.dailyDemandMeals}</td>
+                        <td className="py-3 px-4 font-bold text-emerald-700">{s.totalMealsReceived}</td>
+                        <td className="py-3 px-4 text-slate-600">{s.contactPerson} ({s.phone})</td>
+                        <td className="py-3 px-4">
+                          <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px]">
                             VERIFIED
                           </span>
                         </td>
@@ -386,21 +406,191 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {/* ============================================================== */}
-        {/* TAB 2: VOLUNTEERS & LOGISTICS                                  */}
-        {/* ============================================================== */}
-        {activeTab === "drivers" && (
-          <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
-                  <Truck className="w-5 h-5 text-indigo-600" />
-                  Volunteers & Fleet Logistics ({drivers.length} Drivers)
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Normalized 3NF table (<code className="font-mono text-indigo-600">volunteers_drivers</code>) managing couriers and vehicle assignments.
-                </p>
+        {/* TAB: USER ACCOUNTS & ROLES (Admin Management) */}
+        {activeTab === "users" && (
+          <div className="space-y-6">
+            {/* Create New User Card */}
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs">
+              <h3 className="font-extrabold text-slate-900 text-lg mb-1 flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-emerald-600" />
+                Create New Role-Based Account
+              </h3>
+              <p className="text-xs text-slate-500 mb-6">
+                Directly provisions credentials in MySQL table <code className="font-mono text-emerald-700">user_accounts</code>.
+              </p>
+
+              {userActionMsg && (
+                <div className="p-3 mb-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+                  {userActionMsg}
+                </div>
+              )}
+
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!newUsername || !newPassword) return;
+                  const res = await createUserAccount({
+                    username: newUsername,
+                    password: newPassword,
+                    role: newUserRole,
+                    email: newUserEmail || `${newUsername}@nourishbridge.org`,
+                  });
+                  if (res.success) {
+                    setUserActionMsg(`User "${newUsername}" created with role "${newUserRole}"!`);
+                    setNewUsername("");
+                    setNewPassword("");
+                    setNewUserEmail("");
+                    setTimeout(() => setUserActionMsg(null), 4000);
+                  } else {
+                    setUserActionMsg(`Error: ${res.error}`);
+                  }
+                }}
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end"
+              >
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Username</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. shelter_lead"
+                    value={newUsername}
+                    onChange={(e) => setNewUsername(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Password</label>
+                  <input
+                    type="password"
+                    required
+                    placeholder="••••••••"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Role</label>
+                  <select
+                    value={newUserRole}
+                    onChange={(e) => setNewUserRole(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold focus:ring-2 focus:ring-emerald-500 bg-white"
+                  >
+                    <option value="ngo">Shelter / NGO (Claims Food)</option>
+                    <option value="donor">Food Donor (Lists Food)</option>
+                    <option value="admin">DBMS Administrator</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Email (Optional)</label>
+                  <input
+                    type="email"
+                    placeholder="contact@shelter.org"
+                    value={newUserEmail}
+                    onChange={(e) => setNewUserEmail(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+
+                <div>
+                  <button
+                    type="submit"
+                    className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-colors flex items-center justify-center gap-1.5"
+                  >
+                    <span>+ Add User</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            {/* Existing Users Table */}
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs">
+              <h3 className="font-extrabold text-slate-900 text-base mb-4 flex items-center justify-between">
+                <span>Active Credentials & User Accounts ({userAccounts.length})</span>
+                <span className="text-xs font-mono font-normal text-slate-500">Table: user_accounts</span>
+              </h3>
+
+              <div className="overflow-x-auto border border-slate-100 rounded-2xl">
+                <table className="w-full text-left text-xs font-sans">
+                  <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider text-[10px]">
+                    <tr className="border-b border-slate-200">
+                      <th className="py-3 px-4">User ID</th>
+                      <th className="py-3 px-4">Username</th>
+                      <th className="py-3 px-4">Assigned Role</th>
+                      <th className="py-3 px-4">Email</th>
+                      <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {userAccounts.map((u) => (
+                      <tr key={u.id} className="hover:bg-slate-50/70 transition-colors">
+                        <td className="py-3 px-4 font-mono font-bold text-slate-700">{u.id}</td>
+                        <td className="py-3 px-4 font-bold text-slate-900">{u.username}</td>
+                        <td className="py-3 px-4">
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                              u.role === "admin"
+                                ? "bg-purple-50 text-purple-700 border-purple-200"
+                                : u.role === "ngo"
+                                ? "bg-blue-50 text-blue-700 border-blue-200"
+                                : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                            }`}
+                          >
+                            {u.role.toUpperCase()}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-slate-600 font-mono text-[11px]">{u.email}</td>
+                        <td className="py-3 px-4">
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                            {u.status || "active"}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          {u.username === "admin" || u.id === "USR-DEMO-ADMIN" ? (
+                            <span className="text-[10px] text-slate-400 italic">Protected</span>
+                          ) : (
+                            <button
+                              onClick={async () => {
+                                if (confirm(`Are you sure you want to delete user "${u.username}" (${u.id}) from MySQL?`)) {
+                                  const res = await deleteUserAccount(u.id);
+                                  if (res.success) {
+                                    setUserActionMsg(`User "${u.username}" deleted successfully.`);
+                                    setTimeout(() => setUserActionMsg(null), 3000);
+                                  } else {
+                                    alert(res.error || "Failed to delete user");
+                                  }
+                                }
+                              }}
+                              className="px-3 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition-colors border border-rose-200"
+                            >
+                              Delete
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2: VOLUNTEERS & LOGISTICS */}
+        {activeTab === "drivers" && (
+          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-6">
+            <div>
+              <h3 className="font-extrabold text-slate-900 text-lg flex items-center gap-2">
+                <Truck className="w-5 h-5 text-emerald-600" />
+                Volunteers & Fleet Logistics ({drivers.length} Drivers)
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Couriers and vehicle logistics tracked under MySQL table <code className="font-mono text-emerald-700">volunteers_drivers</code>.
+              </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -411,7 +601,7 @@ export default function AdminDashboardPage() {
                 >
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-[11px] font-mono font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-md border border-indigo-200">
+                      <span className="text-[11px] font-mono font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-200">
                         {driver.id}
                       </span>
                       <span
@@ -432,7 +622,7 @@ export default function AdminDashboardPage() {
                       <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                       <span className="font-bold text-slate-800">{driver.rating} rating</span>
                       <span>•</span>
-                      <span>{driver.totalDeliveriesCompleted} deliveries completed</span>
+                      <span>{driver.totalDeliveriesCompleted} deliveries</span>
                     </p>
 
                     <div className="space-y-1.5 text-xs text-slate-600 bg-white p-3 rounded-xl border border-slate-200/70">
@@ -460,18 +650,16 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {/* ============================================================== */}
-        {/* TAB 3: QUALITY REVIEWS                                         */}
-        {/* ============================================================== */}
+        {/* TAB 3: QUALITY REVIEWS */}
         {activeTab === "reviews" && (
-          <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-6">
+          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-6">
             <div>
-              <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
+              <h3 className="font-extrabold text-slate-900 text-lg flex items-center gap-2">
                 <Star className="w-5 h-5 text-amber-500 fill-amber-500" />
                 Post-Delivery Quality & Hygiene Reviews ({reviews.length})
               </h3>
-              <p className="text-xs text-slate-500">
-                Data from table <code className="font-mono text-amber-600">feedback_reviews</code> evaluating food safety and packaging standards.
+              <p className="text-xs text-slate-500 mt-0.5">
+                Food safety ratings recorded in table <code className="font-mono text-amber-700">feedback_reviews</code>.
               </p>
             </div>
 
@@ -489,7 +677,7 @@ export default function AdminDashboardPage() {
                       <span className="text-[11px] text-slate-400 font-mono">{rev.createdAt}</span>
                     </div>
 
-                    <div className="flex items-center gap-3 my-3">
+                    <div className="flex flex-wrap items-center gap-2 my-3">
                       <div className="flex items-center gap-1 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200 text-xs font-bold text-amber-800">
                         <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
                         <span>Quality: {rev.foodQualityRating}/5</span>
@@ -517,32 +705,30 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {/* ============================================================== */}
-        {/* TAB 4: SQL EXECUTION AUDIT LOGS                                */}
-        {/* ============================================================== */}
+        {/* TAB 4: SQL AUDIT LOGS */}
         {activeTab === "sql_logs" && (
-          <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-6">
+          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-purple-600" />
+                <h3 className="font-extrabold text-slate-900 text-lg flex items-center gap-2">
+                  <Clock className="w-5 h-5 text-purple-600" />
                   Live DBMS Audit Logs ({auditLogs.length} Records)
                 </h3>
-                <p className="text-xs text-slate-500">
-                  Transaction logs from MySQL table <code className="font-mono text-purple-600">audit_logs</code>.
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Transaction logs from MySQL table <code className="font-mono text-purple-700">audit_logs</code>.
                 </p>
               </div>
 
               {/* Action Filter */}
-              <div className="flex items-center gap-1.5 text-xs">
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
                 <Filter className="w-3.5 h-3.5 text-slate-400" />
                 {["ALL", "INSERT", "CLAIM", "UPDATE", "DELIVERY_CONFIRM"].map((act) => (
                   <button
                     key={act}
                     onClick={() => setActionFilter(act)}
-                    className={`px-2.5 py-1 rounded-lg font-bold transition-colors ${
+                    className={`px-3 py-1 rounded-lg font-bold transition-colors ${
                       actionFilter === act
-                        ? "bg-purple-700 text-white"
+                        ? "bg-slate-900 text-white"
                         : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                     }`}
                   >
@@ -558,7 +744,7 @@ export default function AdminDashboardPage() {
                   key={log.id}
                   className="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 hover:bg-slate-50 transition-all font-mono text-xs"
                 >
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-slate-800">{log.id}</span>
                       <span className="text-slate-400">•</span>
@@ -567,7 +753,7 @@ export default function AdminDashboardPage() {
                       <span className="text-slate-700 font-sans font-bold">{log.actor}</span>
                     </div>
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                         log.action === "INSERT"
                           ? "bg-emerald-100 text-emerald-800"
                           : log.action === "CLAIM"
@@ -603,25 +789,23 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {/* ============================================================== */}
-        {/* TAB 5: INTERACTIVE SQL TERMINAL                                */}
-        {/* ============================================================== */}
+        {/* TAB 5: INTERACTIVE SQL TERMINAL */}
         {activeTab === "sql_console" && (
           <div className="space-y-6">
-            <div className="bg-slate-950 rounded-3xl p-6 border border-slate-800 shadow-2xl text-white">
-              <div className="flex items-center justify-between mb-4">
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                 <div className="flex items-center gap-2">
-                  <Terminal className="w-5 h-5 text-emerald-400" />
-                  <h3 className="font-bold text-sm">Interactive MySQL Terminal</h3>
+                  <Terminal className="w-5 h-5 text-emerald-600" />
+                  <h3 className="font-extrabold text-slate-900 text-base">Interactive MySQL SQL Console</h3>
                 </div>
-                <div className="text-[11px] text-emerald-400 font-mono bg-emerald-950/60 px-3 py-1 rounded-full border border-emerald-800/60">
-                  Engine: MySQL 8.0 Server (nourishbridge_db - Live)
+                <div className="text-[11px] text-emerald-700 font-mono bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+                  Database: nourishbridge_db (Live MySQL 8.0)
                 </div>
               </div>
 
               {/* Sample Queries Bar */}
-              <div className="flex flex-wrap items-center gap-2 mb-4">
-                <span className="text-xs font-bold text-slate-400">Quick SQL Queries:</span>
+              <div className="flex flex-wrap items-center gap-1.5 mb-4">
+                <span className="text-xs font-bold text-slate-500 mr-1">Quick Queries:</span>
                 {[
                   { title: "Available Food", sql: "SELECT * FROM food_listings WHERE status = 'available';" },
                   { title: "Claims & OTPs", sql: "SELECT * FROM claims;" },
@@ -639,7 +823,7 @@ export default function AdminDashboardPage() {
                       const res = await executeSql(item.sql);
                       setQueryResult(res);
                     }}
-                    className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-slate-300 transition-colors"
+                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-medium text-slate-700 transition-colors"
                   >
                     {item.title}
                   </button>
@@ -653,18 +837,18 @@ export default function AdminDashboardPage() {
                     rows={4}
                     value={sqlInput}
                     onChange={(e) => setSqlInput(e.target.value)}
-                    className="w-full bg-slate-900 text-emerald-300 font-mono text-xs p-4 rounded-2xl border border-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+                    className="w-full bg-slate-900 text-emerald-300 font-mono text-xs p-4 rounded-2xl border border-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500 shadow-inner"
                     placeholder="Enter SQL statement (e.g., SELECT * FROM food_listings;)..."
                   />
                 </div>
 
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-slate-400">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <span className="text-xs text-slate-500">
                     Runs live on MySQL: SELECT, INSERT, UPDATE, DELETE, and JOIN statements supported.
                   </span>
                   <button
                     type="submit"
-                    className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition-all flex items-center gap-2 shadow-md shadow-emerald-900/50"
+                    className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-all flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 active:scale-95"
                   >
                     <Play className="w-3.5 h-3.5 fill-current" />
                     <span>Execute Query</span>
@@ -675,7 +859,7 @@ export default function AdminDashboardPage() {
 
             {/* Query Results Table */}
             {queryResult && (
-              <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs">
+              <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
                     <Table className="w-4 h-4 text-emerald-600" />
@@ -706,7 +890,7 @@ export default function AdminDashboardPage() {
                       <thead className="bg-slate-50 text-slate-600">
                         <tr>
                           {queryResult.columns.map((col) => (
-                            <th key={col} className="px-4 py-3 border-b border-slate-200">
+                            <th key={col} className="px-4 py-3 border-b border-slate-200 font-bold">
                               {col}
                             </th>
                           ))}
@@ -731,17 +915,15 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {/* ============================================================== */}
-        {/* TAB 6: RELATIONAL SCHEMA                                       */}
-        {/* ============================================================== */}
+        {/* TAB 6: RELATIONAL SCHEMA */}
         {activeTab === "schema" && (
-          <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-6">
+          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-6">
             <div>
-              <h3 className="text-base font-bold text-slate-900 mb-1">
+              <h3 className="text-lg font-extrabold text-slate-900 mb-1">
                 Normalized Relational Database Schema (3NF)
               </h3>
               <p className="text-xs text-slate-500">
-                8 Relational Tables designed for optimal data integrity, foreign key constraints, and 0 redundancy.
+                8 Relational Tables designed for optimal data integrity, foreign key constraints, and zero redundancy.
               </p>
             </div>
 

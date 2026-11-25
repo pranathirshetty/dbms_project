@@ -64,14 +64,6 @@ export function Hero({ onOpenDonateModal, onOpenFindFoodModal }: HeroProps) {
                 <HeartHandIcon className="w-5 h-5 group-hover:scale-110 transition-transform" />
                 <span>Donate Food</span>
               </button>
-
-              <button
-                onClick={onOpenFindFoodModal}
-                className="inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-2xl bg-white border-2 border-zinc-200 text-zinc-800 font-bold text-base shadow-sm hover:border-[#059669] hover:text-[#059669] hover:bg-[#ECFDF5] active:scale-[0.98] transition-all cursor-pointer"
-              >
-                <SearchIcon className="w-5 h-5 text-zinc-500" />
-                <span>Find Food / Request Aid</span>
-              </button>
             </div>
 
             {/* Trust Highlights */}

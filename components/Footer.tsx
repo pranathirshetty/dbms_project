@@ -52,10 +52,10 @@ export function Footer() {
                 <Link href="/" className="hover:text-emerald-400 transition-colors">Home</Link>
               </li>
               <li>
-                <Link href="/donations" className="text-emerald-400 font-semibold hover:underline flex items-center gap-1">
-                  <ShoppingBag className="w-3.5 h-3.5" />
-                  <span>Live Food Catalog</span>
-                </Link>
+                <Link href="/dashboard/donor" className="hover:text-emerald-400 transition-colors">Donate Food</Link>
+              </li>
+              <li>
+                <Link href="/dashboard/ngo" className="hover:text-emerald-400 transition-colors">Community Food Relief</Link>
               </li>
               <li>
                 <Link href="/#about" className="hover:text-emerald-400 transition-colors">About Us</Link>
@@ -79,13 +79,13 @@ export function Footer() {
               <li>
                 <Link href="/dashboard/donor" className="hover:text-emerald-400 transition-colors flex items-center gap-1.5">
                   <UtensilsCrossed className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>Donor Dashboard</span>
+                  <span>Donate Food</span>
                 </Link>
               </li>
               <li>
                 <Link href="/dashboard/ngo" className="hover:text-emerald-400 transition-colors flex items-center gap-1.5">
                   <Building2 className="w-3.5 h-3.5 text-blue-500" />
-                  <span>Shelter / NGO Portal</span>
+                  <span>Community Food Relief</span>
                 </Link>
               </li>
               <li>
